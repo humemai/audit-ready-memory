@@ -1,0 +1,115 @@
+
+2026-11-27 21:06:53.874 INFO  [LSMTreeIndex] Building index 'MemoryEvent_0_145225070832111' on MemoryEvent[id]...
+2026-11-27 21:06:53.875 INFO  [LSMTreeIndex] Completed building index 'MemoryEvent_0_145225070832111': processed 0 records in 0ms
+2026-11-27 21:06:53.901 INFO  [LSMTreeIndex] Building index 'MemoryEvent_0_145225099974366' on MemoryEvent[seq]...
+2026-11-27 21:06:53.901 INFO  [LSMTreeIndex] Completed building index 'MemoryEvent_0_145225099974366': processed 0 records in 0ms
+2026-11-27 21:06:53.928 INFO  [LSMTreeIndex] Building index 'Message_0_145225127346017' on Message[id]...
+2026-11-27 21:06:53.928 INFO  [LSMTreeIndex] Completed building index 'Message_0_145225127346017': processed 0 records in 0ms
+2026-11-27 21:06:53.928 INFO  [LSMTreeIndex] Building index 'Message_0_145225128157045' on Message[seq]...
+2026-11-27 21:06:53.928 INFO  [LSMTreeIndex] Completed building index 'Message_0_145225128157045': processed 0 records in 0ms
+2026-11-27 21:06:53.955 INFO  [LSMTreeIndex] Building index 'Document_0_145225154185402' on Document[id]...
+2026-11-27 21:06:53.955 INFO  [LSMTreeIndex] Completed building index 'Document_0_145225154185402': processed 0 records in 0ms
+2026-11-27 21:06:53.955 INFO  [LSMTreeIndex] Building index 'Document_0_145225154894912' on Document[seq]...
+2026-11-27 21:06:53.955 INFO  [LSMTreeIndex] Completed building index 'Document_0_145225154894912': processed 0 records in 0ms
+2026-11-27 21:06:53.981 INFO  [LSMTreeIndex] Building index 'Recall_0_145225180636673' on Recall[id]...
+2026-11-27 21:06:53.981 INFO  [LSMTreeIndex] Completed building index 'Recall_0_145225180636673': processed 0 records in 0ms
+2026-11-27 21:06:53.982 INFO  [LSMTreeIndex] Building index 'Recall_0_145225181317472' on Recall[seq]...
+2026-11-27 21:06:53.982 INFO  [LSMTreeIndex] Completed building index 'Recall_0_145225181317472': processed 0 records in 0ms
+2026-11-27 21:06:54.007 INFO  [LSMTreeIndex] Building index 'Deletion_0_145225206919266' on Deletion[id]...
+2026-11-27 21:06:54.007 INFO  [LSMTreeIndex] Completed building index 'Deletion_0_145225206919266': processed 0 records in 0ms
+2026-11-27 21:06:54.008 INFO  [LSMTreeIndex] Building index 'Deletion_0_145225207615404' on Deletion[seq]...
+2026-11-27 21:06:54.008 INFO  [LSMTreeIndex] Completed building index 'Deletion_0_145225207615404': processed 0 records in 0ms
+2026-11-27 21:06:56.551 INFO  [LSMTreeIndex] Building index 'MemoryEvent_0_145227750262259' on MemoryEvent[id]...
+2026-11-27 21:06:56.551 INFO  [LSMTreeIndex] Completed building index 'MemoryEvent_0_145227750262259': processed 0 records in 0ms
+2026-11-27 21:06:56.592 INFO  [LSMTreeIndex] Building index 'MemoryEvent_0_145227791412822' on MemoryEvent[seq]...
+2026-11-27 21:06:56.592 INFO  [LSMTreeIndex] Completed building index 'MemoryEvent_0_145227791412822': processed 0 records in 0ms
+2026-11-27 21:06:56.636 INFO  [LSMTreeIndex] Building index 'Message_0_145227835843964' on Message[id]...
+2026-11-27 21:06:56.636 INFO  [LSMTreeIndex] Completed building index 'Message_0_145227835843964': processed 0 records in 0ms
+2026-11-27 21:06:56.637 INFO  [LSMTreeIndex] Building index 'Message_0_145227836637204' on Message[seq]...
+2026-11-27 21:06:56.637 INFO  [LSMTreeIndex] Completed building index 'Message_0_145227836637204': processed 0 records in 0ms
+2026-11-27 21:06:56.683 INFO  [LSMTreeIndex] Building index 'Document_0_145227876849147' on Document[id]...
+2026-11-27 21:06:56.683 INFO  [LSMTreeIndex] Completed building index 'Document_0_145227876849147': processed 0 records in 0ms
+2026-11-27 21:06:56.684 INFO  [LSMTreeIndex] Building index 'Document_0_145227883374343' on Document[seq]...
+2026-11-27 21:06:56.684 INFO  [LSMTreeIndex] Completed building index 'Document_0_145227883374343': processed 0 records in 0ms
+2026-11-27 21:06:56.721 INFO  [LSMTreeIndex] Building index 'Recall_0_145227920227307' on Recall[id]...
+2026-11-27 21:06:56.721 INFO  [LSMTreeIndex] Completed building index 'Recall_0_145227920227307': processed 0 records in 0ms
+2026-11-27 21:06:56.721 INFO  [LSMTreeIndex] Building index 'Recall_0_145227920960499' on Recall[seq]...
+2026-11-27 21:06:56.721 INFO  [LSMTreeIndex] Completed building index 'Recall_0_145227920960499': processed 0 records in 0ms
+2026-11-27 21:06:56.764 INFO  [LSMTreeIndex] Building index 'Deletion_0_145227963442097' on Deletion[id]...
+2026-11-27 21:06:56.764 INFO  [LSMTreeIndex] Completed building index 'Deletion_0_145227963442097': processed 0 records in 0ms
+2026-11-27 21:06:56.765 INFO  [LSMTreeIndex] Building index 'Deletion_0_145227964269494' on Deletion[seq]...
+2026-11-27 21:06:56.765 INFO  [LSMTreeIndex] Completed building index 'Deletion_0_145227964269494': processed 0 records in 0ms
+2026-11-27 21:06:59.353 INFO  [LSMTreeIndex] Building index 'MemoryEvent_0_145230552685584' on MemoryEvent[id]...
+2026-11-27 21:06:59.354 INFO  [LSMTreeIndex] Completed building index 'MemoryEvent_0_145230552685584': processed 0 records in 0ms
+2026-11-27 21:06:59.397 INFO  [LSMTreeIndex] Building index 'MemoryEvent_0_145230595794009' on MemoryEvent[seq]...
+2026-11-27 21:06:59.397 INFO  [LSMTreeIndex] Completed building index 'MemoryEvent_0_145230595794009': processed 0 records in 0ms
+2026-11-27 21:06:59.435 INFO  [LSMTreeIndex] Building index 'Message_0_145230634470580' on Message[id]...
+2026-11-27 21:06:59.435 INFO  [LSMTreeIndex] Completed building index 'Message_0_145230634470580': processed 0 records in 0ms
+2026-11-27 21:06:59.435 INFO  [LSMTreeIndex] Building index 'Message_0_145230635188239' on Message[seq]...
+2026-11-27 21:06:59.436 INFO  [LSMTreeIndex] Completed building index 'Message_0_145230635188239': processed 0 records in 0ms
+2026-11-27 21:06:59.473 INFO  [LSMTreeIndex] Building index 'Document_0_145230672903279' on Document[id]...
+2026-11-27 21:06:59.474 INFO  [LSMTreeIndex] Completed building index 'Document_0_145230672903279': processed 0 records in 0ms
+2026-11-27 21:06:59.474 INFO  [LSMTreeIndex] Building index 'Document_0_145230673672087' on Document[seq]...
+2026-11-27 21:06:59.474 INFO  [LSMTreeIndex] Completed building index 'Document_0_145230673672087': processed 0 records in 0ms
+2026-11-27 21:06:59.511 INFO  [LSMTreeIndex] Building index 'Recall_0_145230710428757' on Recall[id]...
+2026-11-27 21:06:59.511 INFO  [LSMTreeIndex] Completed building index 'Recall_0_145230710428757': processed 0 records in 0ms
+2026-11-27 21:06:59.512 INFO  [LSMTreeIndex] Building index 'Recall_0_145230711237286' on Recall[seq]...
+2026-11-27 21:06:59.512 INFO  [LSMTreeIndex] Completed building index 'Recall_0_145230711237286': processed 0 records in 0ms
+2026-11-27 21:06:59.554 INFO  [LSMTreeIndex] Building index 'Deletion_0_145230753174135' on Deletion[id]...
+2026-11-27 21:06:59.554 INFO  [LSMTreeIndex] Completed building index 'Deletion_0_145230753174135': processed 0 records in 0ms
+2026-11-27 21:06:59.554 INFO  [LSMTreeIndex] Building index 'Deletion_0_145230753903834' on Deletion[seq]...
+2026-11-27 21:06:59.554 INFO  [LSMTreeIndex] Completed building index 'Deletion_0_145230753903834': processed 0 records in 0ms# Benchmark results
+
+- measured_at: `2026-11-27T21:07:18+00:00`
+- system: `Linux x86_64`
+- cpu_count: `20`
+- python: `3.12.13`
+- arcadedb: `26.11.1`
+- audit_ready_memory: `0.0.3.dev19`
+- dataset: `neighbourhood-261009.jsonl`
+- dataset_sha256: `63e325a5479947b4a6b7ca8d18d051661bdceebf901268fd29cab8bd29f37a83`
+
+## Correctness
+
+| task | check | cases | failures | passed |
+|---|---|---|---|---|
+| consistency | the log has the expected number of events | 300 | 0 | pass |
+| consistency | each recall returns the expected items in order | 56 | 0 | pass |
+| consistency | replayed state matches the reference | 12 | 0 | pass |
+| retention | each sweep deletes exactly what was due | 3 | 0 | pass |
+| consistency | seq is gapless and increasing | 1 | 0 | pass |
+| consistency | NEXT edges match the reference | 1 | 0 | pass |
+| consistency | RECALLED edges match the reference | 1 | 0 | pass |
+| consistency | DELETED edges match the reference | 1 | 0 | pass |
+| replay | a past point replays to the state it had then | 12 | 0 | pass |
+| replay | state matches the documented output | 12 | 0 | pass |
+| replay | one documented output per checkpoint | 1 | 0 | pass |
+| replay | replaying twice gives the same state | 1 | 0 | pass |
+| replay | the exported log rebuilds the same state | 1 | 0 | pass |
+| replay | reopening the database gives the same state | 1 | 0 | pass |
+| retention | no recall includes expired content | 56 | 0 | pass |
+| retention | after a sweep nothing expired is visible | 1 | 0 | pass |
+| retention | content that has not expired survives a sweep | 8 | 0 | pass |
+| retention | a second sweep writes nothing | 1 | 0 | pass |
+| deletion | deleted content is not visible | 64 | 0 | pass |
+| deletion | search cannot find deleted content | 64 | 0 | pass |
+| deletion | no later recall includes it | 64 | 0 | pass |
+| deletion | the log names when and why it was removed | 64 | 0 | pass |
+| deletion | the original stays in the log (a tombstone, not erasure) | 64 | 0 | pass |
+| deletion | deleted content never reaches the model's context | 64 | 0 | pass |
+
+## Performance
+
+| events | operation | samples | p50_ms | p95_ms | threshold_ms | passed |
+|---|---|---|---|---|---|---|
+| 1000 | append | 880 | 0.92 | 0.99 | 50 | pass |
+| 1000 | replay | 20 | 15.84 | 19.43 | 500 | pass |
+| 1000 | recall | 20 | 21.83 | 25.27 | 750 | pass |
+| 1000 | query | 20 | 0.11 | 0.13 | 500 | pass |
+| 1000 | open | 5 | 3.45 | 6.73 | 10000 | pass |
+| 10000 | append | 8800 | 0.94 | 1.05 | 50 | pass |
+| 10000 | replay | 20 | 173.83 | 178.7 | 2000 | pass |
+| 10000 | recall | 20 | 219.78 | 226.22 | 2500 | pass |
+| 10000 | query | 20 | 0.15 | 10.89 | 500 | pass |
+| 10000 | open | 5 | 3.25 | 4.25 | 10000 | pass |
+

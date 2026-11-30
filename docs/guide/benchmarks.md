@@ -80,7 +80,23 @@ The figure compared with each threshold is the 95th percentile.
 
 These thresholds were written down on 27 November 2026, before the first measurement. They ask
 whether the memory is usable behind an interactive assistant on a modest machine. They do not compare
-it with other systems. No timings are published yet.
+it with other systems.
+
+### Measured results
+
+The timed run checked out the commit that added these thresholds
+([`7f5e3f3`](https://github.com/humemai/audit-ready-memory/commit/7f5e3f3f777266ce73178b907963318f20b058d0))
+and ran `python -m benchmarks.run --performance` once per repetition, correctness checks
+included.
+
+--8<-- "benchmarks/results/2026-11-27-mini/summary.md"
+
+This is one machine, so it shows that the limits hold there, not on every machine. The raw files
+(JSON and CSV per repetition, the run script, the host and core record, and clock and temperature
+samples) are in
+[`benchmarks/results/2026-11-27-mini/`](https://github.com/humemai/audit-ready-memory/tree/main/benchmarks/results/2026-11-27-mini).
+`uv run python -m benchmarks.summarize benchmarks/results/2026-11-27-mini` writes the table above
+from them, and a test checks that it still matches.
 
 ## What this does not show
 

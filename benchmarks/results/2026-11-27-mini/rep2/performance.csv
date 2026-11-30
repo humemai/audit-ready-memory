@@ -1,0 +1,11 @@
+events,operation,samples,p50_ms,p95_ms,threshold_ms,passed
+1000,append,880,0.9,0.96,50,True
+1000,replay,20,16.11,17.31,500,True
+1000,recall,20,21.85,28.96,750,True
+1000,query,20,0.11,0.13,500,True
+1000,open,5,3.09,5.63,10000,True
+10000,append,8800,0.93,1.04,50,True
+10000,replay,20,173.22,178.69,2000,True
+10000,recall,20,218.92,231.48,2500,True
+10000,query,20,0.15,10.57,500,True
+10000,open,5,3.05,5.41,10000,True

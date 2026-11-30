@@ -96,7 +96,9 @@ uv run python -m benchmarks.run
 
 Checks consistency, replay, retention, and deletion on a documented input with a documented
 output, and can time the everyday operations. See
-[benchmarks](https://docs.humem.ai/audit-ready-memory/latest/guide/benchmarks/).
+[benchmarks](https://docs.humem.ai/audit-ready-memory/latest/guide/benchmarks/). A timed run on one
+host, with its raw files and the table generated from them, is in
+[`benchmarks/results/2026-11-27-mini/`](benchmarks/results/2026-11-27-mini/summary.md).
 
 ## Documentation
 

@@ -1,0 +1,25 @@
+task,check,cases,failures,example,passed
+consistency,the log has the expected number of events,300,0,,True
+consistency,each recall returns the expected items in order,56,0,,True
+consistency,replayed state matches the reference,12,0,,True
+retention,each sweep deletes exactly what was due,3,0,,True
+consistency,seq is gapless and increasing,1,0,,True
+consistency,NEXT edges match the reference,1,0,,True
+consistency,RECALLED edges match the reference,1,0,,True
+consistency,DELETED edges match the reference,1,0,,True
+replay,a past point replays to the state it had then,12,0,,True
+replay,state matches the documented output,12,0,,True
+replay,one documented output per checkpoint,1,0,,True
+replay,replaying twice gives the same state,1,0,,True
+replay,the exported log rebuilds the same state,1,0,,True
+replay,reopening the database gives the same state,1,0,,True
+retention,no recall includes expired content,56,0,,True
+retention,after a sweep nothing expired is visible,1,0,,True
+retention,content that has not expired survives a sweep,8,0,,True
+retention,a second sweep writes nothing,1,0,,True
+deletion,deleted content is not visible,64,0,,True
+deletion,search cannot find deleted content,64,0,,True
+deletion,no later recall includes it,64,0,,True
+deletion,the log names when and why it was removed,64,0,,True
+deletion,"the original stays in the log (a tombstone, not erasure)",64,0,,True
+deletion,deleted content never reaches the model's context,64,0,,True
