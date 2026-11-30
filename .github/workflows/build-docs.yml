@@ -3,6 +3,8 @@ name: Build Docs
 on:
   push:
     tags-ignore:
+      # release tags are bare versions; deploy-docs.yml handles them
+      - '[0-9]+.[0-9]+.[0-9]+*'
       - 'v*'
     paths:
       - 'docs/**'

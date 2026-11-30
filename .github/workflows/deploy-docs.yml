@@ -3,11 +3,12 @@ name: Deploy MkDocs to GitHub Pages
 on:
   push:
     tags:
-      - 'v*'
+      # bare versions: 0.1.0, 0.1.0.dev0, 0.1.0.post1
+      - '[0-9]+.[0-9]+.[0-9]+*'
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to deploy (for example: 0.1.0 or v0.1.0)'
+        description: 'Version to deploy (for example: 0.1.0; the 0.0.x releases were tagged v0.0.x)'
         required: true
         type: string
       set_latest:
@@ -69,7 +70,12 @@ jobs:
           fi
 
           VERSION="${RAW_VERSION#v}"
-          VERSION_TAG="v$VERSION"
+          # tags are bare versions; releases up to 0.0.2 were tagged with a v
+          VERSION_TAG="$VERSION"
+          if ! git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null \
+            && git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            VERSION_TAG="v$VERSION"
+          fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "version_tag=$VERSION_TAG" >> "$GITHUB_OUTPUT"
           echo "set_latest=$SET_LATEST" >> "$GITHUB_OUTPUT"
