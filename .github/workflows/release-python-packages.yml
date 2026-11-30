@@ -3,7 +3,8 @@ name: Build and Release Python Packages to PyPI
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+*'
+      # bare versions: 0.1.0, 0.1.0.dev0, 0.1.0.post1
+      - '[0-9]+.[0-9]+.[0-9]+*'
 
 permissions:
   contents: read
@@ -25,15 +26,16 @@ jobs:
           python-version: '3.12'
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: '0.13.7'
 
       - name: Validate release tag
         run: |
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
-          echo "Git tag version: $TAG_VERSION"
+          echo "Git tag version: $GITHUB_REF_NAME"
 
-          if [ "$TAG_VERSION" = "$GITHUB_REF_NAME" ]; then
-            echo "Release tags must use the v-prefixed form, for example v0.1.0"
+          if ! printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(\.dev[0-9]+|\.post[0-9]+)?$'; then
+            echo "Release tags are bare versions: 0.1.0, 0.1.0.dev0, or 0.1.0.post1"
             exit 1
           fi
 
@@ -47,16 +49,14 @@ jobs:
 
       - name: Verify wheel import
         run: |
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
-          python -m venv /tmp/audit-ready-memory-verify
-          /tmp/audit-ready-memory-verify/bin/python -m pip install dist/*.whl
-          INSTALLED_VERSION=$(/tmp/audit-ready-memory-verify/bin/python -c "import audit_ready_memory; print(audit_ready_memory.__version__)")
+          TAG_VERSION="$GITHUB_REF_NAME"
+          INSTALLED_VERSION=$(uv run --no-project --isolated --with dist/*.whl python -c "import audit_ready_memory; print(audit_ready_memory.__version__)")
 
           echo "Git tag version: $TAG_VERSION"
           echo "Installed package version: $INSTALLED_VERSION"
 
           if [ "$INSTALLED_VERSION" != "$TAG_VERSION" ]; then
-            echo "Version mismatch: tag v$TAG_VERSION produced package version $INSTALLED_VERSION"
+            echo "Version mismatch: tag $TAG_VERSION produced package version $INSTALLED_VERSION"
             exit 1
           fi
 
