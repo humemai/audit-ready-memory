@@ -2,12 +2,13 @@
 
 All notable changes to this project. Versions are the tags of this repository.
 
-## Unreleased
+## 0.1.0, 30 November 2026
 
 ### Breaking
 
 - The memory is stored as a graph. A database written by 0.0.2 or earlier raises `ValueError` when
-  opened. There is no migration.
+  opened. There is no migration: such a database must be rebuilt, by recording its content again
+  in a new database.
 - Requires the `arcadedb` package and Python 3.11 or newer, where 0.0.2 used `arcadedb-embedded`.
 
 ### Added
