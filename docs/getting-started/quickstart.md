@@ -112,6 +112,9 @@ and `up_to_seq`.
 uv run --extra demo streamlit run demo/app.py
 ```
 
+Without a clone, the same app runs with Docker: see
+[installation](installation.md#run-the-demo-with-docker).
+
 A small group chats with each other and an AI, uploads documents, and can inspect the audit
 log, move a replay slider, and delete entries with a reason. Without an `OPENROUTER_API_KEY`
 everything except the AI chat still works.

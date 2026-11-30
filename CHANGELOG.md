@@ -10,6 +10,9 @@ All notable changes to this project. Versions are the tags of this repository.
   opened. There is no migration: such a database must be rebuilt, by recording its content again
   in a new database.
 - Requires the `arcadedb` package and Python 3.11 or newer, where 0.0.2 used `arcadedb-embedded`.
+- No longer published to PyPI. The demo app ships as a Docker image,
+  `ghcr.io/humemai/audit-ready-memory`, and the library is added from a release tag of this
+  repository with `uv add git+https://github.com/humemai/audit-ready-memory --tag 0.1.0`.
 
 ### Added
 
@@ -23,6 +26,9 @@ All notable changes to this project. Versions are the tags of this repository.
 - The demo can be hosted with sign-in, one memory per account, and limits. It gained example data,
   keep times, and a view of why an item was read or removed.
 - The demo shows the HumemAI logo, linking to humem.ai.
+- The demo image runs for one person on their own machine, without sign-in, with
+  `ARM_DEMO_LOCAL=1`. Without it, it still refuses to start unless sign-in is configured.
+- A hosting guide, with the public demo at memory.humem.ai as the worked example.
 - Walkthroughs, templates, and guides on privacy, adoption, and reuse.
 
 ### Fixed
