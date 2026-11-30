@@ -214,5 +214,5 @@ demo/demo-db/
 demo/data/
 .streamlit/secrets.toml
 
-# local benchmark runs
-benchmarks/results/
+# local benchmark runs (published runs are committed in their own dated folders)
+benchmarks/results/latest/

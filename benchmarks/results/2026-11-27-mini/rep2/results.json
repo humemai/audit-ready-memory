@@ -1,0 +1,298 @@
+{
+  "environment": {
+    "measured_at": "2026-11-27T21:07:42+00:00",
+    "system": "Linux x86_64",
+    "cpu_count": 20,
+    "python": "3.12.13",
+    "arcadedb": "26.11.1",
+    "audit_ready_memory": "0.0.3.dev19",
+    "dataset": "neighbourhood-261009.jsonl",
+    "dataset_sha256": "63e325a5479947b4a6b7ca8d18d051661bdceebf901268fd29cab8bd29f37a83"
+  },
+  "correctness": [
+    {
+      "task": "consistency",
+      "check": "the log has the expected number of events",
+      "cases": 300,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "consistency",
+      "check": "each recall returns the expected items in order",
+      "cases": 56,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "consistency",
+      "check": "replayed state matches the reference",
+      "cases": 12,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "retention",
+      "check": "each sweep deletes exactly what was due",
+      "cases": 3,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "consistency",
+      "check": "seq is gapless and increasing",
+      "cases": 1,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "consistency",
+      "check": "NEXT edges match the reference",
+      "cases": 1,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "consistency",
+      "check": "RECALLED edges match the reference",
+      "cases": 1,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "consistency",
+      "check": "DELETED edges match the reference",
+      "cases": 1,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "replay",
+      "check": "a past point replays to the state it had then",
+      "cases": 12,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "replay",
+      "check": "state matches the documented output",
+      "cases": 12,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "replay",
+      "check": "one documented output per checkpoint",
+      "cases": 1,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "replay",
+      "check": "replaying twice gives the same state",
+      "cases": 1,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "replay",
+      "check": "the exported log rebuilds the same state",
+      "cases": 1,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "replay",
+      "check": "reopening the database gives the same state",
+      "cases": 1,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "retention",
+      "check": "no recall includes expired content",
+      "cases": 56,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "retention",
+      "check": "after a sweep nothing expired is visible",
+      "cases": 1,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "retention",
+      "check": "content that has not expired survives a sweep",
+      "cases": 8,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "retention",
+      "check": "a second sweep writes nothing",
+      "cases": 1,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "deletion",
+      "check": "deleted content is not visible",
+      "cases": 64,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "deletion",
+      "check": "search cannot find deleted content",
+      "cases": 64,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "deletion",
+      "check": "no later recall includes it",
+      "cases": 64,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "deletion",
+      "check": "the log names when and why it was removed",
+      "cases": 64,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "deletion",
+      "check": "the original stays in the log (a tombstone, not erasure)",
+      "cases": 64,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    },
+    {
+      "task": "deletion",
+      "check": "deleted content never reaches the model's context",
+      "cases": 64,
+      "failures": 0,
+      "example": "",
+      "passed": true
+    }
+  ],
+  "performance": [
+    {
+      "events": 1000,
+      "operation": "append",
+      "samples": 880,
+      "p50_ms": 0.9,
+      "p95_ms": 0.96,
+      "threshold_ms": 50,
+      "passed": true
+    },
+    {
+      "events": 1000,
+      "operation": "replay",
+      "samples": 20,
+      "p50_ms": 16.11,
+      "p95_ms": 17.31,
+      "threshold_ms": 500,
+      "passed": true
+    },
+    {
+      "events": 1000,
+      "operation": "recall",
+      "samples": 20,
+      "p50_ms": 21.85,
+      "p95_ms": 28.96,
+      "threshold_ms": 750,
+      "passed": true
+    },
+    {
+      "events": 1000,
+      "operation": "query",
+      "samples": 20,
+      "p50_ms": 0.11,
+      "p95_ms": 0.13,
+      "threshold_ms": 500,
+      "passed": true
+    },
+    {
+      "events": 1000,
+      "operation": "open",
+      "samples": 5,
+      "p50_ms": 3.09,
+      "p95_ms": 5.63,
+      "threshold_ms": 10000,
+      "passed": true
+    },
+    {
+      "events": 10000,
+      "operation": "append",
+      "samples": 8800,
+      "p50_ms": 0.93,
+      "p95_ms": 1.04,
+      "threshold_ms": 50,
+      "passed": true
+    },
+    {
+      "events": 10000,
+      "operation": "replay",
+      "samples": 20,
+      "p50_ms": 173.22,
+      "p95_ms": 178.69,
+      "threshold_ms": 2000,
+      "passed": true
+    },
+    {
+      "events": 10000,
+      "operation": "recall",
+      "samples": 20,
+      "p50_ms": 218.92,
+      "p95_ms": 231.48,
+      "threshold_ms": 2500,
+      "passed": true
+    },
+    {
+      "events": 10000,
+      "operation": "query",
+      "samples": 20,
+      "p50_ms": 0.15,
+      "p95_ms": 10.57,
+      "threshold_ms": 500,
+      "passed": true
+    },
+    {
+      "events": 10000,
+      "operation": "open",
+      "samples": 5,
+      "p50_ms": 3.05,
+      "p95_ms": 5.41,
+      "threshold_ms": 10000,
+      "passed": true
+    }
+  ]
+}

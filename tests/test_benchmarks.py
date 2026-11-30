@@ -6,7 +6,7 @@ import pytest
 
 from audit_ready_memory import Memory, search
 from audit_ready_memory import store as store_module
-from benchmarks import correctness, dataset, performance, reference, run
+from benchmarks import correctness, dataset, performance, reference, run, summarize
 
 
 @pytest.fixture(scope="module")
@@ -84,6 +84,14 @@ class TestPerformance:
         values = [float(n) for n in range(1, 21)]
         assert performance.percentile(values, 0.5) == 10
         assert performance.percentile(values, 0.95) == 19
+
+
+class TestPublishedRun:
+    """The published table is generated from the committed raw files and still matches them."""
+
+    @pytest.mark.parametrize("folder", sorted(summarize.RESULTS.glob("*/host.txt")))
+    def test_summary_matches_the_raw_files(self, folder):
+        assert summarize.main(["--check", str(folder.parent)]) == 0
 
 
 class TestReport:

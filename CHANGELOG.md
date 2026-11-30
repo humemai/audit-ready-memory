@@ -17,6 +17,8 @@ All notable changes to this project. Versions are the tags of this repository.
 - `Memory.query()` runs read-only Cypher over the memory graph, with `NEXT`, `RECALLED`, and
   `DELETED` edges.
 - A benchmark set with a documented input and output: `python -m benchmarks.run`.
+- Timings of the benchmark set on one host against the limits registered before measuring, with the
+  raw files and `python -m benchmarks.summarize` to rebuild the table.
 - The demo can be hosted with sign-in, one memory per account, and limits. It gained example data,
   keep times, and a view of why an item was read or removed.
 - The demo shows the HumemAI logo, linking to humem.ai.
