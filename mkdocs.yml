@@ -104,6 +104,7 @@ nav:
   - Guide:
       - Walkthroughs: guide/walkthroughs.md
       - Demo: guide/demo.md
+      - Hosting: guide/hosting.md
       - Memory Model: guide/memory-model.md
       - Retention and Deletion: guide/retention-and-deletion.md
       - Privacy and Data Flow: guide/privacy-and-data-flow.md

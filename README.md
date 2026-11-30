@@ -11,10 +11,25 @@ re-enter a model's context.
 
 Funded by [SIDN Fund](https://www.sidnfonds.nl/).
 
-## Install
+## Quickstart
+
+Run the demo app with Docker:
 
 ```bash
-uv add audit-ready-memory
+docker run -p 127.0.0.1:8501:8501 -e ARM_DEMO_LOCAL=1 -v arm-data:/data ghcr.io/humemai/audit-ready-memory
+```
+
+Then open <http://localhost:8501>. `ARM_DEMO_LOCAL=1` runs it for one person without sign-in,
+so the port is bound to `127.0.0.1`: only your own machine can reach it. The memory is kept in
+the `arm-data` volume. Add `-e OPENROUTER_API_KEY` to pass your OpenRouter key from your shell
+and turn the AI assistant on.
+
+## Use it in your own code
+
+The library is not on PyPI. Add it from a release tag of this repository:
+
+```bash
+uv add git+https://github.com/humemai/audit-ready-memory --tag 0.1.0
 ```
 
 Python 3.11 or newer. The database is embedded, so there is no server to run.
@@ -66,7 +81,8 @@ for the invariants these guarantee.
 ## Demo
 
 A Streamlit app showing a small group chatting with each other and an AI, sharing documents,
-on top of an audit-ready memory:
+on top of an audit-ready memory. Run it with Docker as in the [quickstart](#quickstart), or from
+a clone:
 
 ```bash
 uv run --extra demo streamlit run demo/app.py
@@ -74,7 +90,8 @@ uv run --extra demo streamlit run demo/app.py
 
 Without an `OPENROUTER_API_KEY` the app still runs. Browsing, the audit log, replay, and
 deletion all work. Only the AI chat is disabled. It includes two made-up examples to load. The
-same app can be [hosted with sign-in](https://docs.humem.ai/audit-ready-memory/latest/guide/demo/).
+same image can be [hosted on a server with Google sign-in](https://docs.humem.ai/audit-ready-memory/latest/guide/hosting/),
+as the public demo at <https://memory.humem.ai> is.
 
 ## Honest limits
 

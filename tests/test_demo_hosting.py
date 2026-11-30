@@ -244,11 +244,107 @@ class TestStart:
         assert parsed["auth"]["cookie_secret"] == self.ENV["ARM_AUTH_COOKIE_SECRET"]
 
     def test_refuses_to_start_without_sign_in(self, monkeypatch):
-        for name in start.REQUIRED:
+        for name in (*start.REQUIRED, "ARM_DEMO_LOCAL"):
             monkeypatch.delenv(name, raising=False)
         with pytest.raises(SystemExit):
             start.main()
         assert os.environ.get("ARM_DEMO_HOSTED") != "1"
+
+
+class TestMode:
+    LOCAL = {"ARM_DEMO_LOCAL": "1", "ARM_DEMO_DATA": "/data"}
+    HOSTED = {name: "x" for name in start.REQUIRED}
+
+    def test_hosted_is_the_default(self):
+        assert start.choose_mode(self.HOSTED) == "hosted"
+        assert start.choose_mode({**self.HOSTED, "ARM_DEMO_LOCAL": "0"}) == "hosted"
+
+    def test_local_needs_only_the_data_folder(self):
+        assert start.choose_mode(self.LOCAL) == "local"
+
+    def test_nothing_set_is_refused_and_names_both_ways(self):
+        with pytest.raises(ValueError) as refused:
+            start.choose_mode({})
+        assert all(name in str(refused.value) for name in start.REQUIRED)
+        assert "ARM_DEMO_LOCAL=1" in str(refused.value)
+
+    @pytest.mark.parametrize("name", start.SIGN_IN)
+    def test_part_of_sign_in_is_refused(self, name):
+        env = {key: value for key, value in self.HOSTED.items() if key != name}
+        with pytest.raises(ValueError, match=name):
+            start.choose_mode(env)
+
+    @pytest.mark.parametrize("name", start.SIGN_IN)
+    def test_local_with_a_sign_in_variable_is_refused(self, name):
+        with pytest.raises(ValueError, match=name):
+            start.choose_mode({**self.LOCAL, name: "x"})
+
+    def test_local_with_all_sign_in_variables_is_refused(self):
+        with pytest.raises(ValueError, match="without sign-in"):
+            start.choose_mode({**self.HOSTED, "ARM_DEMO_LOCAL": "1"})
+
+    def test_local_and_hosted_together_are_refused(self):
+        with pytest.raises(ValueError, match="ARM_DEMO_HOSTED"):
+            start.choose_mode({**self.LOCAL, "ARM_DEMO_HOSTED": "1"})
+
+    def test_local_needs_a_data_folder(self):
+        with pytest.raises(ValueError, match="ARM_DEMO_DATA"):
+            start.choose_mode({"ARM_DEMO_LOCAL": "1"})
+
+    @pytest.mark.parametrize("value", ["true", "yes", " 1"])
+    def test_other_values_of_the_switch_are_refused(self, value):
+        with pytest.raises(ValueError, match="ARM_DEMO_LOCAL"):
+            start.choose_mode({**self.LOCAL, "ARM_DEMO_LOCAL": value})
+
+
+def _start_with(monkeypatch, tmp_path, env):
+    """Run ``main()`` with only ``env`` set, up to the point where it would start Streamlit."""
+    for name in (*start.REQUIRED, "ARM_DEMO_LOCAL", "PORT"):
+        monkeypatch.delenv(name, raising=False)
+    # recorded, so that the value main() sets is undone after the test
+    monkeypatch.setenv("ARM_DEMO_HOSTED", "")
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(start, "SECRETS", tmp_path / "secrets.toml")
+    monkeypatch.setattr(start.os, "getuid", lambda: 1000)
+    monkeypatch.chdir(tmp_path)
+    started = []
+    monkeypatch.setattr(start.os, "execv", lambda path, args: started.append(args))
+    start.main()
+    assert len(started) == 1
+    return started[0]
+
+
+class TestStartModes:
+    def test_local_starts_without_sign_in_or_secrets(self, monkeypatch, tmp_path):
+        data = tmp_path / "data"
+        args = _start_with(monkeypatch, tmp_path, {"ARM_DEMO_LOCAL": "1", "ARM_DEMO_DATA": str(data)})
+        assert args[-5:] == [
+            "run",
+            "demo/app.py",
+            "--server.headless=true",
+            "--server.address=0.0.0.0",
+            "--server.port=8501",
+        ]
+        assert os.environ.get("ARM_DEMO_HOSTED") != "1"
+        assert hosting.Settings.from_env(os.environ).hosted is False
+        assert data.is_dir() and not (tmp_path / "secrets.toml").exists()
+
+    def test_hosted_starts_as_before(self, monkeypatch, tmp_path):
+        env = {name: f"value of {name}" for name in start.SIGN_IN}
+        env["ARM_DEMO_DATA"] = str(tmp_path / "data")
+        args = _start_with(monkeypatch, tmp_path, {**env, "PORT": "9000"})
+        assert args[-1] == "--server.port=9000"
+        assert os.environ["ARM_DEMO_HOSTED"] == "1"
+        secrets = tmp_path / "secrets.toml"
+        assert secrets.read_text() == start.secrets_toml(env)
+        assert secrets.stat().st_mode & 0o777 == 0o600
+
+    def test_local_with_sign_in_does_not_start(self, monkeypatch, tmp_path):
+        env = {"ARM_DEMO_LOCAL": "1", "ARM_DEMO_DATA": str(tmp_path), "ARM_AUTH_COOKIE_SECRET": "x"}
+        with pytest.raises(SystemExit, match="not starting"):
+            _start_with(monkeypatch, tmp_path, env)
+        assert not (tmp_path / "secrets.toml").exists()
 
 
 def test_an_exit_closes_open_memories(tmp_path):

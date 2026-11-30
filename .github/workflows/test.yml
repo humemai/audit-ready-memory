@@ -1,9 +1,9 @@
 name: Test
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  # pushes to main and release tags run these tests from release.yml, before the image is pushed
+  workflow_call:
 
 permissions:
   contents: read
@@ -60,6 +60,27 @@ jobs:
             exit 1
           fi
 
+      - name: It refuses local mode together with a sign-in setting
+        run: |
+          if docker run --rm -e ARM_DEMO_LOCAL=1 -e ARM_AUTH_COOKIE_SECRET=ci-only-not-a-secret demo; then
+            echo "the image started in local mode with a sign-in setting" >&2
+            exit 1
+          fi
+
+      - name: It starts for one person with ARM_DEMO_LOCAL=1
+        run: |
+          set -euo pipefail
+          docker run -d --name local -p 127.0.0.1:8502:8501 -e ARM_DEMO_LOCAL=1 -v arm-data:/data demo
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --retry 30 --retry-delay 2 --retry-all-errors \
+            http://127.0.0.1:8502/_stcore/health)
+          echo "health answered $code"
+          test "$code" = 200
+          uid=$(docker exec local awk '/^Uid:/{print $2}' /proc/1/status)
+          echo "the app runs as uid $uid"
+          test "$uid" = 10001
+          # no sign-in, so no secrets file
+          docker exec local test ! -e /app/.streamlit/secrets.toml
+
       - name: It serves the app as a normal user
         run: |
           set -euo pipefail
@@ -79,6 +100,8 @@ jobs:
           docker exec -u 10001 demo /app/.venv/bin/python -c \
             "from audit_ready_memory import Memory, Message; m = Memory('/data/ci-check'); m.add_message(Message(speaker='ci', content='ok')); print(len(m)); m.close()"
 
-      - name: Show the log
+      - name: Show the logs
         if: always()
-        run: docker logs demo || true
+        run: |
+          docker logs local || true
+          docker logs demo || true

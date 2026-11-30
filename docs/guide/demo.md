@@ -5,14 +5,26 @@ assistant was shown, what was removed, and why.
 
 ## Run it on your machine
 
+With Docker:
+
+```bash
+docker run -p 127.0.0.1:8501:8501 -e ARM_DEMO_LOCAL=1 -v arm-data:/data ghcr.io/humemai/audit-ready-memory
+```
+
+Then open <http://localhost:8501>. The memory stays in the `arm-data` volume. Add
+`-e OPENROUTER_API_KEY` to pass your key from your shell and turn the assistant on.
+[Installation](../getting-started/installation.md#run-the-demo-with-docker) explains each part.
+
+Or from a clone:
+
 ```bash
 git clone https://github.com/humemai/audit-ready-memory
 cd audit-ready-memory
 uv run --extra demo streamlit run demo/app.py
 ```
 
-The memory stays in `demo/data/`. Set `OPENROUTER_API_KEY` (for example in a `.env` file) to turn
-the assistant on. The recalled text is then sent to OpenRouter.
+The memory then stays in `demo/data/`. Set `OPENROUTER_API_KEY` (for example in a `.env` file) to
+turn the assistant on. Either way, the recalled text is then sent to OpenRouter.
 
 ## What to try
 
@@ -33,8 +45,10 @@ the assistant on. The recalled text is then sent to OpenRouter.
 
 ## Host it
 
-The `Dockerfile` builds the hosted version. It needs a disk mounted for the memories and these
-variables:
+[Hosting](hosting.md) walks through putting it on a server, with the public demo at
+memory.humem.ai as the example. In short: the `Dockerfile` (or the published image) runs the
+hosted version unless `ARM_DEMO_LOCAL=1` is set. It needs a disk mounted for the memories and
+these variables:
 
 | Variable | Value |
 |---|---|
@@ -45,8 +59,9 @@ variables:
 | `ARM_AUTH_GOOGLE_CLIENT_SECRET` | From the same client |
 | `OPENROUTER_API_KEY` | Optional. Use a key of its own with a spending limit |
 
-It refuses to start without the sign-in variables. Every account gets its own database. Run one
-instance only, because a memory allows one writer.
+It refuses to start without the sign-in variables, and refuses `ARM_DEMO_LOCAL=1` together with
+any of them. Every account gets its own database. Run one instance only, because a memory allows
+one writer.
 
 | Limit | Default | Variable |
 |---|---|---|

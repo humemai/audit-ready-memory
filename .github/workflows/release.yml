@@ -1,0 +1,166 @@
+name: Release
+
+# The demo app ships as a container image on GitHub's registry; nothing goes to PyPI.
+#   push to main:      tests, then ghcr.io/humemai/audit-ready-memory:main
+#   bare version tag:  tests, then :<version> and :latest, and a GitHub release whose notes are
+#                      the version's CHANGELOG.md section. A .devN tag is a pre-release: it gets
+#                      :<version> only, and the release is marked as a pre-release.
+
+on:
+  push:
+    branches: [main]
+    tags:
+      # bare versions: 0.1.0, 0.1.0.dev0, 0.1.0.post1
+      - '[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  test:
+    name: Test
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+
+  image:
+    name: Build and push the image
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          # setuptools-scm derives the development version on main from git tags.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: '0.13.7'
+
+      - name: Validate release tag
+        if: github.ref_type == 'tag'
+        run: |
+          echo "Git tag version: $GITHUB_REF_NAME"
+
+          if ! printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(\.dev[0-9]+|\.post[0-9]+)?$'; then
+            echo "Release tags are bare versions: 0.1.0, 0.1.0.dev0, or 0.1.0.post1"
+            exit 1
+          fi
+
+      - name: Check the changelog has this version
+        if: github.ref_type == 'tag'
+        run: uv run --no-project python scripts/release_notes.py "$GITHUB_REF_NAME"
+
+      - name: Choose the version
+        id: version
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="$GITHUB_REF_NAME"
+          else
+            version=$(uv run --no-project --with 'setuptools-scm==10.3.4' python -m setuptools_scm)
+          fi
+          echo "Image version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build the image
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          docker build \
+            --build-arg VERSION="$VERSION" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            -t "$IMAGE:build" .
+
+      - name: Check the package version inside the image
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          inside=$(docker run --rm --entrypoint /app/.venv/bin/python "$IMAGE:build" \
+            -c "import audit_ready_memory; print(audit_ready_memory.__version__)")
+          echo "Package version in the image: $inside"
+          if [ "$inside" != "$VERSION" ]; then
+            echo "Version mismatch: expected $VERSION, the image has $inside"
+            exit 1
+          fi
+
+      - name: Log in to the GitHub container registry
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Push
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            tags=(main)
+          elif [[ "$VERSION" == *.dev* ]]; then
+            tags=("$VERSION")
+          else
+            tags=("$VERSION" latest)
+          fi
+          for tag in "${tags[@]}"; do
+            docker tag "$IMAGE:build" "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+            echo "Pushed $IMAGE:$tag"
+          done
+
+      - name: Log out
+        if: always()
+        run: docker logout ghcr.io
+
+  release:
+    name: Create the GitHub release
+    needs: image
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: '0.13.7'
+
+      - name: Release notes from the changelog
+        run: uv run --no-project python scripts/release_notes.py "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          pre=()
+          if [[ "$GITHUB_REF_NAME" == *.dev* ]]; then
+            pre=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            "${pre[@]}"
