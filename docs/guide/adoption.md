@@ -35,8 +35,9 @@ an NGO, or a research project.
 ## Checklist for installing safely
 
 - [ ] Python 3.11 or newer, and `uv`.
-- [ ] The library added to a project of your own from a release tag of this repository, as in
-      [installation](../getting-started/installation.md#in-your-own-code). It is not on PyPI.
+- [ ] The library added to a project of your own from this repository, as in
+      [installation](../getting-started/installation.md#in-your-own-code). It is no longer
+      published to PyPI.
 - [ ] The memory folder outside any web server's public folder and any shared drive.
 - [ ] File permissions that allow only the account running your service.
 - [ ] Disk encryption on the machine.

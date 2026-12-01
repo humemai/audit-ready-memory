@@ -26,11 +26,14 @@ and turn the AI assistant on.
 
 ## Use it in your own code
 
-The library is not on PyPI. Add it from a release tag of this repository:
+The library is no longer published to PyPI. The project there is archived and holds only
+0.0.2, which uses an older database format. Add it from this repository instead:
 
 ```bash
-uv add git+https://github.com/humemai/audit-ready-memory --tag 0.1.0
+uv add git+https://github.com/humemai/audit-ready-memory
 ```
+
+Add `--tag` and a version, such as `--tag 0.1.0`, to pin a release.
 
 Python 3.11 or newer. The database is embedded, so there is no server to run.
 

@@ -1,8 +1,9 @@
 # Release Workflow
 
 A release is a Docker image of the demo app, a GitHub release, and a versioned docs build.
-Nothing is published to PyPI. People who use the library in their own code add it from the
-release tag (see [installation](../getting-started/installation.md#in-your-own-code)).
+Nothing new is published to PyPI: the project there is archived and holds only 0.0.2. People
+who use the library in their own code add it from this repository, pinned to a release tag
+(see [installation](../getting-started/installation.md#in-your-own-code)).
 
 ## Build checks
 
