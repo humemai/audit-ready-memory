@@ -32,7 +32,7 @@ class TestNodes:
         memory.add_document(Document(name="a.txt", text="a"))
         memory.recall("hi")
         memory.delete((message.id,), reason="r")
-        for seq, label in enumerate(("Message", "Document", "Recall", "Deletion")):
+        for seq, label in enumerate(("Message", "Document", "Context", "Deletion")):
             rows = memory.query(f"MATCH (n:{label}) RETURN n.seq AS seq")
             assert [row["seq"] for row in rows] == [seq]
         assert len(memory) == 4
@@ -70,18 +70,18 @@ class TestNext:
             assert _pairs(memory, "NEXT") == [(0, 1)]
 
 
-class TestRecalledAndDeleted:
-    def test_recall_links_to_what_it_read(self, memory):
+class TestIncludedAndDeleted:
+    def test_context_links_to_what_it_used(self, memory):
         pump = _say(memory, "pump failed")
         _say(memory, "lunch")
         recall, _ = memory.recall("pump")
         rows = memory.query(
-            "MATCH (r:Recall)-[:RECALLED]->(m:MemoryEvent {id: $id}) "
+            "MATCH (r:Context)-[:INCLUDED]->(m:MemoryEvent {id: $id}) "
             "RETURN r.seq AS seq",
             {"id": str(pump.id)},
         )
         assert [row["seq"] for row in rows] == [recall.seq]
-        assert _pairs(memory, "RECALLED") == [(2, 0)]
+        assert _pairs(memory, "INCLUDED") == [(2, 0)]
 
     def test_deletion_links_once_per_target(self, memory):
         a = _say(memory, "a")

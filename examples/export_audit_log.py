@@ -8,7 +8,7 @@ import csv
 import sys
 import tempfile
 
-from audit_ready_memory import Deletion, Memory, Message, Recall
+from audit_ready_memory import Context, Deletion, Memory, Message
 
 COLUMNS = ("seq", "timestamp", "kind", "session", "who", "items", "reason")
 
@@ -21,8 +21,8 @@ def rows(memory: Memory):
         who = event.actor or ""
         if isinstance(event, Message):
             who = event.speaker
-        elif isinstance(event, Recall):
-            items = event.recalled
+        elif isinstance(event, Context):
+            items = tuple(entry.id for entry in event.items)  # in rank order
         elif isinstance(event, Deletion):
             items, reason = event.targets, event.reason
             who = event.requested_by or who

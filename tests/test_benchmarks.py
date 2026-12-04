@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from audit_ready_memory import Memory, search
+from audit_ready_memory import Memory, search_scored
 from audit_ready_memory import store as store_module
 from benchmarks import correctness, dataset, performance, reference, run, summarize
 
@@ -53,8 +53,10 @@ class TestCorrectness:
     ):
         monkeypatch.setattr(
             store_module,
-            "search",
-            lambda state, query, limit=5, as_of=None: search(state, query, limit=limit),
+            "search_scored",
+            lambda state, query, limit=5, as_of=None: search_scored(
+                state, query, limit=limit
+            ),
         )
         failed = _failed(correctness.run(tmp_path, operations, documented))
         assert ("retention", "no recall includes expired content") in failed

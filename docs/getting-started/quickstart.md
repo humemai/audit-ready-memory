@@ -39,20 +39,21 @@ cannot change an event after the fact, because the models are frozen.
 
 ## 2. Read, and record that you read
 
-`recall()` searches visible memory and appends a `Recall` event naming exactly what it
-returned. Retrieval and its audit record are produced in one step, so they cannot disagree.
+`recall()` searches visible memory and appends a `Context` event naming exactly what it
+returned, with each item's rank, score, and reason, and the method and token budget. Retrieval and its audit record are produced in one step, so they cannot disagree.
 
 ```python
 with Memory("./memory-db") as memory:
-    recall, hits = memory.recall("pump")
+    context, hits = memory.recall("pump")
 
     for hit in hits:
         print(hit.seq, hit.kind)
 
-    print(recall.recalled)  # the ids of those same hits
+    for item in context.items:  # the same hits, with rank, score, and reason
+        print(item.rank, item.score, item.why)
 ```
 
-If you build context by hand, use `record_recall()` to log it yourself. Either way, the log
+If you build context by hand, use `record_context()` to log it yourself. Either way, the log
 answers "what did the model see?", not just "what was stored?"
 
 ## 3. Replay an earlier state

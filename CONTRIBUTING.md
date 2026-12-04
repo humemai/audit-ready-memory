@@ -27,7 +27,7 @@ Continuous integration runs the same script.
 
 - The store only appends. It never updates or removes an event.
 - Replay depends only on the events and their `seq`, never on the clock.
-- Anything a model is shown is recorded as a recall before it is sent.
+- Anything a model is shown is recorded as a context before it is sent.
 - Deleted or expired content is never recalled.
 
 The [invariants](docs/guide/memory-model.md#invariants) and the

@@ -48,7 +48,7 @@ still matches.
 `benchmarks/data/expected-261009.json` holds a SHA-256 digest of the memory state after every
 25 operations (12 checkpoints). A state is the
 number of events, the visible messages and documents in order, each deleted item with the `seq` of
-the deletion that removed it, and how often each item was recalled. The final state has
+the deletion that removed it, and how often each item that is still visible was used in a context. The final state has
 300 events, 130 visible messages,
 21 visible documents, and 60 deleted items.
 
@@ -61,7 +61,7 @@ A check passes when none of its cases fails.
 
 | Task | What is checked |
 |---|---|
-| Consistency | Every recall returns the expected items in order; the replayed state matches the reference; `seq` has no gaps; the `NEXT`, `RECALLED`, and `DELETED` edges are exactly the expected ones |
+| Consistency | Every recall returns the expected items in order; the replayed state matches the reference; `seq` has no gaps; the `NEXT`, `INCLUDED`, and `DELETED` edges are exactly the expected ones |
 | Replay | Every past point replays to the state it had then and to the documented digest; replaying twice, reopening the database, and rebuilding from the exported log give the same state |
 | Retention | Each sweep deletes exactly what was due; no recall ever includes expired content; unexpired content survives; a second sweep writes nothing |
 | Deletion | Deleted content is not visible, not found by search, not recalled later, and not in the text sent to a model; the log says when and why it went; the original stays in the log |
@@ -75,7 +75,7 @@ The figure compared with each threshold is the 95th percentile.
 | `append` | write one event | 50 ms | 50 ms |
 | `replay` | `replay()` of the whole log | 500 ms | 2,000 ms |
 | `recall` | `recall()`: search and record the read | 750 ms | 2,500 ms |
-| `query` | one Cypher query: the recalls of an item | 500 ms | 500 ms |
+| `query` | one Cypher query: the contexts that used an item | 500 ms | 500 ms |
 | `open` | reopen the database, engine already loaded | 10,000 ms | 10,000 ms |
 
 These thresholds were written down on 27 November 2026, before the first measurement. They ask

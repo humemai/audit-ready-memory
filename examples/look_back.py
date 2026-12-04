@@ -36,4 +36,4 @@ with tempfile.TemporaryDirectory() as folder:
         now = memory.replay()
         print("in memory at the first recall:", len(then.visible_messages), "items")
         print("in memory now:", [m.content for m in now.visible_messages])
-        print("recall counts:", [s.num_recalled for s in now.recall_stats.values()])
+        print("times used:", [s.num_recalled for s in now.recall_stats.values() if s.num_recalled])

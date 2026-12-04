@@ -4,8 +4,9 @@ Memory is a sequence of immutable, time-stamped events. Four kinds exist:
 
 - ``Message``: episodic memory — one conversational turn (human or AI).
 - ``Document``: semantic memory — data a user uploaded (text extracted).
-- ``Recall``: a read — records which memories entered the AI's context,
-  so reads are auditable, not just writes.
+- ``Context``: one AI call — records which memories entered the AI's
+  context, in what order, chosen by which named method, under which token
+  budget, so reads are auditable, not just writes.
 - ``Deletion``: an explicit lifecycle action — deletion is itself an
   appended event, never an in-place mutation.
 """
@@ -22,6 +23,7 @@ from pydantic import (
     Field,
     TypeAdapter,
     field_validator,
+    model_validator,
 )
 
 
@@ -50,6 +52,8 @@ class Message(BaseEvent, frozen=True):
     kind: Literal["message"] = "message"
     speaker: str = Field(min_length=1)
     content: str = Field(min_length=1)
+    # Position within its session, counting from 1; assigned by the store.
+    turn: int | None = Field(default=None, ge=1)
     retain_until: AwareDatetime | None = None
 
     @field_validator("retain_until")
@@ -74,12 +78,46 @@ class Document(BaseEvent, frozen=True):
         return value.astimezone(timezone.utc) if value is not None else None
 
 
-class Recall(BaseEvent, frozen=True):
-    """A read: which stored memories entered the AI's context for a query."""
+class ContextItem(BaseModel, frozen=True):
+    """One stored item that went into a context, and why."""
 
-    kind: Literal["recall"] = "recall"
+    id: UUID
+    rank: int = Field(ge=1)
+    score: float | None = None
+    why: str = Field(min_length=1)
+    tokens: int | None = Field(default=None, ge=0)
+
+
+class Context(BaseEvent, frozen=True):
+    """One AI call: which stored memories entered its context, and why.
+
+    ``items`` are in rank order, ranks count from 1 without gaps, and an id
+    appears once. When every item states its tokens, the sum may not exceed
+    ``token_budget``.
+    """
+
+    kind: Literal["context"] = "context"
     query: str = Field(min_length=1)
-    recalled: tuple[UUID, ...] = ()
+    token_budget: int = Field(gt=0)
+    policy: str = Field(min_length=1)
+    policy_version: str = Field(min_length=1)
+    items: tuple[ContextItem, ...] = ()
+
+    @model_validator(mode="after")
+    def _check_items(self) -> Context:
+        ranks = [item.rank for item in self.items]
+        if ranks != list(range(1, len(ranks) + 1)):
+            raise ValueError(f"item ranks must be 1..{len(ranks)} in order, got {ranks}")
+        ids = [item.id for item in self.items]
+        if len(set(ids)) != len(ids):
+            raise ValueError("an item may appear only once in a context")
+        if self.items and all(item.tokens is not None for item in self.items):
+            used = sum(item.tokens for item in self.items)
+            if used > self.token_budget:
+                raise ValueError(
+                    f"items use {used} tokens, over the budget of {self.token_budget}"
+                )
+        return self
 
 
 class Deletion(BaseEvent, frozen=True):
@@ -92,14 +130,14 @@ class Deletion(BaseEvent, frozen=True):
 
 
 Event = Annotated[
-    Union[Message, Document, Recall, Deletion],
+    Union[Message, Document, Context, Deletion],
     Field(discriminator="kind"),
 ]
 
 event_adapter: TypeAdapter[Event] = TypeAdapter(Event)
 
 
-def event_from_dict(data: dict) -> Message | Document | Recall | Deletion:
+def event_from_dict(data: dict) -> Message | Document | Context | Deletion:
     """Validate a raw mapping into the concrete event type."""
     return event_adapter.validate_python(data)
 

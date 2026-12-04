@@ -18,8 +18,10 @@ call `expire()`.
 
 ### Can I see what the AI was shown last week?
 
-Yes. Every recall is an event that names the items. `memory.events(kind="recall")` lists them, and
-replaying up to that event shows the memory as it was then.
+Yes. Every AI call is a `Context` event. It names the items, in order, with a score and a reason
+for each, and the method and token budget used. `memory.events(kind="context")` lists them, and
+replaying up to that event shows the memory as it was then. An item deleted since is still listed,
+marked as deleted, without its content.
 
 ### Can someone change the log without me noticing?
 

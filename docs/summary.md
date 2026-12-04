@@ -43,7 +43,7 @@ Made by HumemAI, funded by [SIDN Fund](https://www.sidnfonds.nl/). Licensed unde
 |---|---|
 | Event | One line in the diary: something written, looked up, or removed |
 | Log | All events in order |
-| Recall | Looking something up in the memory, which is itself noted |
+| Context | The list of entries one AI call was shown, with the order, the reason for each, and the token budget. It is itself noted |
 | Replay | Rebuilding how the memory looked from the log |
 | Deletion (tombstone) | A note that an entry is removed. The entry is hidden, not erased |
 | Keep time (retention) | How long an entry may be used |

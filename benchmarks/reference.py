@@ -31,7 +31,7 @@ class Reference:
         self.items: dict[int, dict] = {}  # by operation ref, in log order
         self.size = 0  # events in the log, which is also the next seq
         self.next_edges: set[tuple[int, int]] = set()
-        self.recalled_edges: set[tuple[int, int]] = set()
+        self.included_edges: set[tuple[int, int]] = set()
         self.deleted_edges: set[tuple[int, int]] = set()
         self._last_message: dict[str | None, int] = {}
 
@@ -87,7 +87,7 @@ class Reference:
         hits = [entry[2] for entry in found[:RECALL_LIMIT]]
         for item in hits:
             item["reads"] += 1
-            self.recalled_edges.add((self.size, item["seq"]))
+            self.included_edges.add((self.size, item["seq"]))
         self.size += 1
         return [item["id"] for item in hits]
 
@@ -109,7 +109,10 @@ class Reference:
             "deleted": {
                 i["id"]: i["deleted_seq"] for i in items if i["deleted_seq"] is not None
             },
-            "reads": {i["id"]: i["reads"] for i in items if i["reads"]},
+            # deleted items have no live usage numbers
+            "reads": {
+                i["id"]: i["reads"] for i in visible if i["reads"]
+            },
         }
 
 

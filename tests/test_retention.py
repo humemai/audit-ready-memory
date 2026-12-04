@@ -10,7 +10,8 @@ from audit_ready_memory import (
     Document,
     Memory,
     Message,
-    Recall,
+    ContextItem,
+    Context,
     replay,
     search,
 )
@@ -81,14 +82,22 @@ class TestRecall:
         )
         recall, hits = memory.recall("door")
         assert hits == [kept]
-        assert recall.recalled == (kept.id,)
+        assert [entry.id for entry in recall.items] == [kept.id]
 
     def test_manual_record_of_expired_item_is_kept(self, memory):
         old = memory.add_message(
             Message(speaker="anna", content="old", retain_until=_past())
         )
-        recall = memory.record_recall(Recall(query="q", recalled=(old.id,)))
-        assert recall.recalled == (old.id,)
+        context = memory.record_context(
+            Context(
+                query="q",
+                token_budget=100,
+                policy="by_hand",
+                policy_version="1",
+                items=(ContextItem(id=old.id, rank=1, why="chosen by hand"),),
+            )
+        )
+        assert [entry.id for entry in context.items] == [old.id]
 
     def test_assistant_context_leaves_expired_content_out(self, memory):
         calls = []
@@ -110,7 +119,7 @@ class TestRecall:
             "what is the door code", speaker="bo"
         )
         assert "4471" not in calls[0][1]["content"]
-        assert kept.id in reply.recall.recalled
+        assert kept.id in [entry.id for entry in reply.context.items]
 
 
 class TestExpire:

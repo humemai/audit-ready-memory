@@ -4,7 +4,27 @@ from uuid import uuid4
 
 import pytest
 
-from audit_ready_memory import Deletion, Document, Memory, Message, Recall
+from audit_ready_memory import (
+    Context,
+    ContextItem,
+    Deletion,
+    Document,
+    Memory,
+    Message,
+)
+
+
+def _context(*ids, query="q"):
+    return Context(
+        query=query,
+        token_budget=1000,
+        policy="by_hand",
+        policy_version="1",
+        items=tuple(
+            ContextItem(id=item_id, rank=rank, why="chosen by hand")
+            for rank, item_id in enumerate(ids, start=1)
+        ),
+    )
 
 
 @pytest.fixture
@@ -48,30 +68,48 @@ class TestAddDocument:
         assert memory.events() == [m, d]
 
 
-class TestRecordRecall:
-    def test_records_recall(self, memory):
+class TestRecordContext:
+    def test_records_context(self, memory):
         m = memory.add_message(Message(speaker="user", content="hi"))
-        recall = memory.record_recall(Recall(query="greeting", recalled=(m.id,)))
-        assert recall.seq == 1
+        context = memory.record_context(_context(m.id, query="greeting"))
+        assert context.seq == 1
 
     def test_document_recallable(self, memory):
         d = memory.add_document(Document(name="report.txt", text="text"))
-        recall = memory.record_recall(Recall(query="report", recalled=(d.id,)))
-        assert recall.recalled == (d.id,)
+        context = memory.record_context(_context(d.id, query="report"))
+        assert [entry.id for entry in context.items] == [d.id]
 
     def test_unknown_target_rejected(self, memory):
         with pytest.raises(ValueError):
-            memory.record_recall(Recall(query="q", recalled=(uuid4(),)))
+            memory.record_context(_context(uuid4()))
 
     def test_non_content_target_rejected(self, memory):
         m = memory.add_message(Message(speaker="user", content="hi"))
-        recall = memory.record_recall(Recall(query="q", recalled=(m.id,)))
+        context = memory.record_context(_context(m.id))
         with pytest.raises(ValueError):
-            memory.record_recall(Recall(query="q2", recalled=(recall.id,)))
+            memory.record_context(_context(context.id, query="q2"))
 
-    def test_empty_recall_allowed(self, memory):
-        recall = memory.record_recall(Recall(query="nothing about cats"))
-        assert recall.seq == 0
+    def test_empty_context_allowed(self, memory):
+        context = memory.record_context(_context(query="nothing about cats"))
+        assert context.seq == 0
+
+    def test_round_trips_through_the_store(self, memory):
+        m = memory.add_message(Message(speaker="user", content="hi"))
+        d = memory.add_document(Document(name="a.txt", text="a"))
+        context = memory.record_context(
+            Context(
+                query="q",
+                token_budget=50,
+                policy="by_hand",
+                policy_version="2",
+                items=(
+                    ContextItem(id=d.id, rank=1, score=0.5, why="first", tokens=20),
+                    ContextItem(id=m.id, rank=2, why="second"),
+                ),
+            )
+        )
+        assert memory.get(context.id) == context
+        assert memory.events(kind="context") == [context]
 
 
 class TestDelete:
@@ -97,23 +135,23 @@ class TestDelete:
             memory.delete((uuid4(),), reason="r")
 
     def test_non_content_target_rejected(self, memory):
-        recall = memory.record_recall(Recall(query="q"))
+        context = memory.record_context(_context())
         with pytest.raises(ValueError):
-            memory.delete((recall.id,), reason="r")
+            memory.delete((context.id,), reason="r")
 
 
 class TestLog:
     def test_events_in_log_order(self, memory):
         m = memory.add_message(Message(speaker="user", content="hi"))
-        r = memory.record_recall(Recall(query="q", recalled=(m.id,)))
+        r = memory.record_context(_context(m.id))
         d = memory.delete((m.id,), reason="cleanup")
         assert memory.events() == [m, r, d]
         assert len(memory) == 3
 
     def test_filter_by_kind(self, memory):
         memory.add_message(Message(speaker="user", content="hi"))
-        r = memory.record_recall(Recall(query="q"))
-        assert memory.events(kind="recall") == [r]
+        r = memory.record_context(_context())
+        assert memory.events(kind="context") == [r]
 
     def test_filter_by_session(self, memory):
         a = memory.add_message(
@@ -133,7 +171,7 @@ class TestReplay:
     def test_replay_full_state(self, memory):
         a = memory.add_message(Message(speaker="user", content="keep"))
         b = memory.add_message(Message(speaker="user", content="remove"))
-        memory.record_recall(Recall(query="q", recalled=(a.id,)))
+        memory.record_context(_context(a.id))
         memory.delete((b.id,), reason="user request")
         state = memory.replay()
         assert state.visible_messages == (a,)

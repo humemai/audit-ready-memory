@@ -7,7 +7,7 @@ Where your data goes, and how to use the library without surprises. This page is
 ```mermaid
 flowchart LR
     you["You or your application"] -- "messages, documents" --> memory[("Memory folder on your machine")]
-    memory -- "recall: search, and record the search" --> context["Items chosen for the answer"]
+    memory -- "recall: search, and record the context" --> context["Items chosen for the answer"]
     context -- "only if you use an AI model" --> model["The model you configure"]
     memory -- "replay, query, export" --> audit["Your audit"]
 ```
@@ -16,7 +16,7 @@ In words:
 
 1. You write messages and documents. They are stored in one folder, on the machine that runs the
    library.
-2. A recall searches that memory, records which items it chose, and returns them.
+2. A recall searches that memory, records which items it chose, in what order, and why, and returns them.
 3. The library sends nothing anywhere. If you use the optional assistant, your question and the
    chosen items are sent to the model service you configure. By default that is OpenRouter, a cloud
    service.
@@ -27,11 +27,11 @@ In words:
 | Data | Where | Removed by |
 |---|---|---|
 | Messages and documents, in plain text | The memory folder | Deleting the folder. `delete()` hides an item but keeps it |
-| The record of every recall, with its search text | The memory folder | Deleting the folder |
+| The record of every AI call: its search text, the method and budget, and for each item its rank, score, and reason | The memory folder | Deleting the folder |
 | Deletions, with reason and who asked | The memory folder | Deleting the folder |
 | The model service key | An environment variable. It is never written to the memory | |
 
-A search text, a deletion reason, and a name in `requested_by` are stored too. Do not put personal
+A search text, a reason on a context item, a deletion reason, and a name in `requested_by` are stored too. A context lists item ids only, and keeps them after the items are deleted. Do not put personal
 details in them that you would not want to keep.
 
 ## Safe and unsafe use

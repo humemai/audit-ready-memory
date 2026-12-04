@@ -2,8 +2,10 @@
 
 The assistant talks to any OpenAI-compatible endpoint (OpenRouter by
 default). Every piece of stored memory that enters the model's context is
-recorded as a ``Recall`` event *before* the model is called, so the audit
-log and the actual context cannot diverge. The API key lives in the
+recorded as a ``Context`` event *before* the model is called, so the audit
+log and the actual context cannot diverge. The record names the selection
+method (``recent_turns_plus_keyword_overlap``), the token budget, and for
+each item its rank, score, reason, and estimated tokens. The API key lives in the
 ``OPENROUTER_API_KEY`` environment variable; it is never written to the
 memory database or the log.
 """
@@ -14,9 +16,10 @@ import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from .events import Document, Message, Recall
-from .retrieval import ContentEvent, search
+from .events import Context, ContextItem, Document, Message
+from .retrieval import ContentEvent, render_item, search_scored
 from .store import Memory
+from .tokens import estimate_tokens
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 DEFAULT_MODEL = "openai/gpt-4o-mini"
@@ -33,6 +36,10 @@ DEFAULT_SYSTEM_PROMPT = (
 
 _MAX_DOCUMENT_CHARS = 4000
 
+POLICY = "recent_turns_plus_keyword_overlap"
+POLICY_VERSION = "1"
+DEFAULT_TOKEN_BUDGET = 16_000
+
 
 class MissingAPIKeyError(RuntimeError):
     """Raised when no API key is configured for the LLM endpoint."""
@@ -43,8 +50,8 @@ class Reply:
     """Outcome of one assistant turn, fully recorded in the log."""
 
     message: Message
-    recall: Recall
-    recalled: tuple[ContentEvent, ...]
+    context: Context
+    items: tuple[ContentEvent, ...]
 
 
 def _format_context(items: tuple[ContentEvent, ...]) -> str:
@@ -52,13 +59,10 @@ def _format_context(items: tuple[ContentEvent, ...]) -> str:
     messages = [item for item in items if isinstance(item, Message)]
     parts = []
     if documents:
-        blocks = [
-            f"[document: {doc.name}]\n{doc.text[:_MAX_DOCUMENT_CHARS]}"
-            for doc in documents
-        ]
+        blocks = [render_item(doc, max_chars=_MAX_DOCUMENT_CHARS) for doc in documents]
         parts.append("Shared documents:\n\n" + "\n\n".join(blocks))
     if messages:
-        lines = [f"{message.speaker}: {message.content}" for message in messages]
+        lines = [render_item(message) for message in messages]
         parts.append("Conversation:\n\n" + "\n".join(lines))
     if not parts:
         return "The group's memory is empty."
@@ -80,6 +84,7 @@ class Assistant:
         name: str = "assistant",
         recall_limit: int = 5,
         recent_turns: int = 10,
+        token_budget: int = DEFAULT_TOKEN_BUDGET,
     ):
         if client is None:
             api_key = api_key or os.environ.get(API_KEY_ENV_VAR)
@@ -97,31 +102,76 @@ class Assistant:
         self.name = name
         self.recall_limit = recall_limit
         self.recent_turns = recent_turns
+        self.token_budget = token_budget
 
-    def _gather_context(self, query: str) -> list[ContentEvent]:
-        """Recent turns plus keyword matches, deduplicated, in log order.
+    def _gather_context(
+        self, query: str
+    ) -> tuple[tuple[ContextItem, ...], tuple[ContentEvent, ...]]:
+        """Recent turns plus keyword matches: ranked items, and the content itself.
 
         Deleted content and content past its ``retain_until`` are left out.
+        Rank is the position in the prompt: documents first, then messages,
+        each in log order. The score is the keyword overlap (``None`` for a
+        recent turn that matched nothing). Tokens are the estimate for the text
+        as it is sent. If the total is over the budget, the items that matter
+        least go first: recent turns that matched nothing, then the weakest
+        matches, oldest first. Ranks are then counted again.
         """
         state = self._memory.replay()
         now = datetime.now(timezone.utc)
         expired = {item.id for item in state.expired(now)}
         kept = [m for m in state.visible_messages if m.id not in expired]
-        recent = kept[-self.recent_turns :]
-        found = search(state, query, limit=self.recall_limit, as_of=now)
-        by_id = {item.id: item for item in (*recent, *found)}
-        return sorted(by_id.values(), key=lambda item: item.seq)
+        recent = {m.id for m in kept[-self.recent_turns :]}
+        found = {
+            hit.item.id: hit
+            for hit in search_scored(state, query, limit=self.recall_limit, as_of=now)
+        }
+        by_id = {item.id: item for item in kept[-self.recent_turns :]}
+        by_id.update({key: hit.item for key, hit in found.items()})
+        chosen: list[tuple[ContentEvent, float | None, str, int]] = []
+        for item in by_id.values():
+            hit = found.get(item.id)
+            if hit is not None and item.id in recent:
+                why = f"recent turn; {hit.why}"
+            elif hit is not None:
+                why = hit.why
+            else:
+                why = "recent turn"
+            text = render_item(item, max_chars=_MAX_DOCUMENT_CHARS)
+            score = None if hit is None else float(hit.score)
+            chosen.append((item, score, why, estimate_tokens(text)))
+        # drop order: unmatched first, then lowest score, then oldest
+        by_priority = sorted(
+            chosen, key=lambda c: (c[1] is not None, c[1] or 0.0, c[0].seq)
+        )
+        used = sum(c[3] for c in chosen)
+        dropped = set()
+        for entry in by_priority:
+            if used <= self.token_budget:
+                break
+            dropped.add(entry[0].id)
+            used -= entry[3]
+        kept_entries = [c for c in chosen if c[0].id not in dropped]
+        kept_entries.sort(key=lambda c: (not isinstance(c[0], Document), c[0].seq))
+        entries = tuple(
+            ContextItem(id=item.id, rank=rank, score=score, why=why, tokens=tokens)
+            for rank, (item, score, why, tokens) in enumerate(kept_entries, start=1)
+        )
+        return entries, tuple(c[0] for c in kept_entries)
 
     def reply(self, prompt: str, *, speaker: str, session_id: str | None = None) -> Reply:
-        """Log the incoming message, recall context, ask the LLM, log its reply."""
+        """Log the incoming message, record the context, ask the LLM, log its reply."""
         self._memory.add_message(
             Message(speaker=speaker, content=prompt, source="chat", session_id=session_id)
         )
-        items = tuple(self._gather_context(prompt))
-        recall = self._memory.record_recall(
-            Recall(
+        entries, items = self._gather_context(prompt)
+        context = self._memory.record_context(
+            Context(
                 query=prompt,
-                recalled=tuple(item.id for item in items),
+                token_budget=self.token_budget,
+                policy=POLICY,
+                policy_version=POLICY_VERSION,
+                items=entries,
                 source="chat",
                 actor=self.name,
                 session_id=session_id,
@@ -144,4 +194,4 @@ class Assistant:
                 session_id=session_id,
             )
         )
-        return Reply(message=message, recall=recall, recalled=items)
+        return Reply(message=message, context=context, items=items)
