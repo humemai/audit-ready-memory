@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions are the tags of this repository.
 
-## 0.1.0, 30 November 2026
+## 0.1.0, 4 December 2026
 
 ### Breaking
 
