@@ -72,7 +72,8 @@ markdown_extensions:
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.snippets:
-      base_path: [.]
+      # the docs deploy builds from another checkout, so the workflow sets this to this repository
+      base_path: [!ENV [ARM_REPO_ROOT, "."]]
       check_paths: true
   - pymdownx.tabbed:
       alternate_style: true
