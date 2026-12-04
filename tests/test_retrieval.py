@@ -71,7 +71,7 @@ class TestMemoryRecall:
             memory.add_message(Message(speaker="bob", content="unrelated chat"))
             recall, items = memory.recall("budget")
             assert items == [m]
-            assert recall.recalled == (m.id,)
+            assert [entry.id for entry in recall.items] == [m.id]
             assert memory.get(recall.id) == recall
 
     def test_recall_with_no_match_logs_empty(self, tmp_path):
@@ -79,7 +79,7 @@ class TestMemoryRecall:
             memory.add_message(Message(speaker="anna", content="hello"))
             recall, items = memory.recall("zebra")
             assert items == []
-            assert recall.recalled == ()
+            assert recall.items == ()
 
     def test_recall_updates_stats(self, tmp_path):
         with Memory(tmp_path / "db") as memory:

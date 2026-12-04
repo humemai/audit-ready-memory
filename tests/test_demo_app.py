@@ -44,6 +44,36 @@ def test_local_app_loads_an_example_and_shows_it():
     assert len(app.tabs) == 5
 
 
+def test_audit_view_shows_policy_budget_and_ranked_items():
+    app = _app()
+    _button(app, "Load example: Neighbourhood").click().run()
+    assert not app.exception, app.exception
+    shown = " ".join(markdown.value for markdown in app.markdown)
+    assert "Chosen by `keyword_overlap`" in shown
+    assert "Budget 8000 tokens" in shown
+    tables = [table.value for table in app.dataframe]
+    ranked = next(t for t in tables if "why" in t.columns and "rank" in t.columns)
+    assert list(ranked["rank"]) == list(range(1, len(ranked) + 1))
+    assert all(ranked["why"].str.startswith("matched query terms"))
+
+
+def test_audit_view_keeps_a_deleted_item_listed_without_its_content():
+    app = _app()
+    _button(app, "Load example: Neighbourhood").click().run()
+    picker = app.multiselect[0]
+    picker.set_value([picker.options[0]])
+    next(t for t in app.text_input if t.label.startswith("Reason")).set_value("asked")
+    app.run()
+    _button(app, "Delete").click().run()
+    assert not app.exception, app.exception
+    tables = [table.value for table in app.dataframe]
+    ranked = next(t for t in tables if "why" in t.columns and "rank" in t.columns)
+    first = ranked.iloc[0]
+    assert first["status"].startswith("deleted by #") and "asked" in first["status"]
+    assert "content removed" in first["item"]
+    assert "water pump" not in first["item"]
+
+
 def test_writing_a_message_adds_it():
     app = _app()
     app.chat_input[0].set_value("the bench is repaired").run()

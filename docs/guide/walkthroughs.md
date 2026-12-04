@@ -25,7 +25,9 @@ It prints:
 recalled before the removal: [0, 1]
 recalled after the removal: [1]
 removed by event 3: the resident asked to remove the phone number
-read by events: [2]
+used by contexts: [2]
+context 2, rank 1: matched query terms: pump; deleted: True
+context 2, rank 2: matched query terms: pump; deleted: False
 original still in the log: True
 ```
 
@@ -57,7 +59,7 @@ shown then: ['the repair is planned for Monday']
 expiry recorded as event 3: 1 item
 in memory at the first recall: 2 items
 in memory now: ['the repair is planned for Monday', 'the repair moves to Tuesday']
-recall counts: [1]
+times used: [1]
 ```
 
 At the first search the code was still in memory, but it was already past its keep time, so it was

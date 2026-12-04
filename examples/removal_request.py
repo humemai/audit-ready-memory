@@ -34,9 +34,16 @@ with tempfile.TemporaryDirectory() as folder:
         print(f"removed by event {removal.seq}: {removal.reason}")
 
         reads = memory.query(
-            "MATCH (r:Recall)-[:RECALLED]->(m:MemoryEvent {id: $id}) "
-            "RETURN r.seq AS seq ORDER BY seq",
+            "MATCH (c:Context)-[:INCLUDED]->(m:MemoryEvent {id: $id}) "
+            "RETURN c.seq AS seq ORDER BY seq",
             {"id": str(report.id)},
         )
-        print("read by events:", [row["seq"] for row in reads])
+        print("used by contexts:", [row["seq"] for row in reads])
+        state = memory.replay()
+        first = state.contexts[0]
+        for entry in state.context_entries(first):
+            print(
+                f"context {first.seq}, rank {entry.item.rank}: "
+                f"{entry.item.why}; deleted: {entry.deleted}"
+            )
         print("original still in the log:", memory.get(report.id) is not None)

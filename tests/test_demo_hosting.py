@@ -199,8 +199,8 @@ class TestScenarioRecalls:
     def test_example_has_a_read_to_look_at(self, spaces, title):
         with spaces.use("a") as memory:
             hosting.load_scenario(memory, hosting.scenarios()[title])
-            recall = memory.events(kind="recall")[0]
-            assert recall.recalled
+            context = memory.events(kind="context")[0]
+            assert context.items
 
 
 class TestPrivacyPage:

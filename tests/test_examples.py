@@ -24,7 +24,9 @@ def test_removal_request():
     assert "recalled before the removal: [0, 1]" in out
     assert "recalled after the removal: [1]" in out
     assert "removed by event 3: the resident asked to remove the phone number" in out
-    assert "read by events: [2]" in out
+    assert "used by contexts: [2]" in out
+    assert "context 2, rank 1: matched query terms: pump; deleted: True" in out
+    assert "context 2, rank 2: matched query terms: pump; deleted: False" in out
     assert "original still in the log: True" in out
 
 
@@ -37,7 +39,7 @@ def test_look_back():
         "in memory now: ['the repair is planned for Monday', "
         "'the repair moves to Tuesday']" in out
     )
-    assert "recall counts: [1]" in out
+    assert "times used: [1]" in out
 
 
 def test_export_holds_no_content():

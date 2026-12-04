@@ -47,7 +47,7 @@ with Memory("./memory-db") as memory:
     memory.add_document(Document(name="repairs.txt", text="pump replaced on wednesday"))
 
     # Search, and record the search in the same step.
-    recall, hits = memory.recall("pump")
+    context, hits = memory.recall("pump")
     for hit in hits:
         print(hit.seq, hit.kind)
 
@@ -64,18 +64,19 @@ gives the log a total order that does not depend on the clock.
 |---|---|
 | Read the whole history | `memory.events()`, filterable by kind, session, or `seq` range |
 | Rebuild any past state | `memory.replay(up_to_seq=n)`, a pure fold over the log |
-| See what the model saw | every read appends a `Recall` event naming the exact items |
+| See what the model saw | every AI call appends a `Context` event: the exact items, in order, with score and reason, the method, and the token budget |
 | Delete with a reason | `memory.delete(ids, reason="...")` appends a tombstone |
 | Retention | set `retain_until`; recalls skip expired content and `memory.expire()` records it |
-| Ask why | `memory.query()` runs read-only Cypher, for example every recall that read an item |
+| Ask why | `memory.query()` runs read-only Cypher, for example every context that used an item |
 | Run it anywhere | embedded database, no server, no network |
 
 ## Four kinds of event
 
 - **`Message`** is one conversational turn. Who said what.
 - **`Document`** is data someone uploaded, stored as extracted text.
-- **`Recall`** is a read. It names which stored items entered the model's context, and for
-  which query.
+- **`Context`** is one AI call. It names which stored items entered the model's context, in what
+  order, chosen by which method and version, under which token budget, and for each item its
+  score and reason.
 - **`Deletion`** is a tombstone naming its targets and why they were removed.
 
 Read the [memory model](https://docs.humem.ai/audit-ready-memory/latest/guide/memory-model/)

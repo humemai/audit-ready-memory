@@ -50,7 +50,9 @@ def snapshot(state: MemoryState) -> dict:
         "messages": [str(m.id) for m in state.visible_messages],
         "documents": [str(d.id) for d in state.visible_documents],
         "deleted": {str(key): value.seq for key, value in state.deleted.items()},
-        "reads": {str(k): v.num_recalled for k, v in state.recall_stats.items()},
+        "reads": {
+            str(k): v.num_recalled for k, v in state.recall_stats.items() if v.num_recalled
+        },
     }
 
 
@@ -133,7 +135,7 @@ def _run_operations(
     )
     for edge, wanted_edges in (
         ("NEXT", reference.next_edges),
-        ("RECALLED", reference.recalled_edges),
+        ("INCLUDED", reference.included_edges),
         ("DELETED", reference.deleted_edges),
     ):
         got_edges = _edges(memory, edge)
@@ -177,8 +179,8 @@ def _check_replay(
 def _check_retention(memory: Memory, reference: Reference, checks: Checks) -> None:
     dated = [i for i in reference.items.values() if i["retain_until"] is not None]
     overdue = {i["id"] for i in dated if i["retain_until"] < FUTURE}
-    for event in memory.events(kind="recall"):
-        leaked = overdue & {str(item) for item in event.recalled}
+    for event in memory.events(kind="context"):
+        leaked = overdue & {str(item.id) for item in event.items}
         checks.case(
             "retention", "no recall includes expired content",
             not leaked, (event.seq, leaked),
@@ -214,7 +216,7 @@ def _check_deletion(memory: Memory, reference: Reference, checks: Checks) -> Non
     removed = [i for i in reference.items.values() if i["deleted_seq"] is not None]
     state = memory.replay()
     visible = {str(i.id) for i in (*state.visible_messages, *state.visible_documents)}
-    recalls = memory.events(kind="recall")
+    recalls = memory.events(kind="context")
     tombstones = {str(k): v for k, v in state.deleted.items()}
     for item in removed:
         key = item["id"]
@@ -227,7 +229,7 @@ def _check_deletion(memory: Memory, reference: Reference, checks: Checks) -> Non
         checks.case(
             "deletion", "no later recall includes it",
             not any(
-                key in {str(target) for target in event.recalled}
+                key in {str(entry.id) for entry in event.items}
                 for event in recalls
                 if event.seq > item["deleted_seq"]
             ),

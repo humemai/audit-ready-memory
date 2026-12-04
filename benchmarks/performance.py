@@ -12,7 +12,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from audit_ready_memory import Document, Memory, Message, Recall
+from audit_ready_memory import Context, ContextItem, Document, Memory, Message
 
 # milliseconds, compared with the 95th percentile
 THRESHOLDS = {
@@ -55,7 +55,15 @@ def measure(directory: Path, size: int, repeats: int = 20) -> list[dict]:
                 memory.delete((content[index % len(content)],), reason="benchmark")
                 continue
             if content and index % 10 == 9:
-                memory.record_recall(Recall(query="q", recalled=(content[-1],)))
+                memory.record_context(
+                    Context(
+                        query="q",
+                        token_budget=1_000,
+                        policy="by_hand",
+                        policy_version="1",
+                        items=(ContextItem(id=content[-1], rank=1, why="benchmark"),),
+                    )
+                )
                 continue
             event = _event(index)
             add = memory.add_document if event.kind == "document" else memory.add_message
@@ -67,7 +75,7 @@ def measure(directory: Path, size: int, repeats: int = 20) -> list[dict]:
             _timed(
                 samples["query"],
                 lambda: memory.query(
-                    "MATCH (r:Recall)-[:RECALLED]->(m:MemoryEvent {id: $id}) "
+                    "MATCH (r:Context)-[:INCLUDED]->(m:MemoryEvent {id: $id}) "
                     "RETURN r.seq AS seq",
                     probe,
                 ),

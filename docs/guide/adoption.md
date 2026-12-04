@@ -56,7 +56,7 @@ an NGO, or a research project.
 | Treating `delete()` as erasure | The text is still on disk and `get()` returns it | Keep erasable data outside the log |
 | Setting `retain_until` and never calling `expire()` | Nothing records the removal | Schedule `expire()` |
 | Feeding `query()` results to a model | Deleted and expired content reaches it | Use `recall()` for anything a model sees |
-| Adding items to a model's context without a recall | The log no longer shows what was seen | Record every read with `recall()` or `record_recall()` |
+| Adding items to a model's context without a context record | The log no longer shows what was seen | Record every read with `recall()` or `record_context()` |
 | Opening one memory from two processes | Writes collide | One writer per memory |
 
 ## Tell me how it went

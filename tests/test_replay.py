@@ -4,7 +4,14 @@ from datetime import datetime, timezone
 
 import pytest
 
-from audit_ready_memory import Deletion, Document, Message, Recall, replay
+from audit_ready_memory import (
+    Context,
+    ContextItem,
+    Deletion,
+    Document,
+    Message,
+    replay,
+)
 
 
 def _message(content: str, seq: int) -> Message:
@@ -13,6 +20,17 @@ def _message(content: str, seq: int) -> Message:
 
 def _document(name: str, seq: int) -> Document:
     return Document(name=name, text=f"text of {name}").model_copy(update={"seq": seq})
+
+
+def _context(item, query, when, seq):
+    return Context(
+        query=query,
+        token_budget=100,
+        policy="keyword_overlap",
+        policy_version="1",
+        items=(ContextItem(id=item.id, rank=1, why="matched", tokens=3),),
+        timestamp=when,
+    ).model_copy(update={"seq": seq})
 
 
 class TestReplayFunction:
@@ -70,20 +88,42 @@ class TestReplayFunction:
         assert state.visible_messages == ()
         assert state.last_seq == 2
 
-    def test_recall_updates_stats(self):
+    def test_context_updates_usage_numbers(self):
         a = _message("a", 0)
         t1 = datetime(2026, 6, 10, 12, 0, tzinfo=timezone.utc)
         t2 = datetime(2026, 6, 10, 13, 0, tzinfo=timezone.utc)
-        r1 = Recall(query="q1", recalled=(a.id,), timestamp=t1).model_copy(
-            update={"seq": 1}
-        )
-        r2 = Recall(query="q2", recalled=(a.id,), timestamp=t2).model_copy(
-            update={"seq": 2}
-        )
+        r1 = _context(a, "q1", t1, 1)
+        r2 = _context(a, "q2", t2, 2)
         state = replay([a, r1, r2])
         stats = state.recall_stats[a.id]
         assert stats.num_recalled == 2
-        assert stats.last_recalled_at == t2
+        assert stats.last_accessed == t2
+        assert stats.time_added == a.timestamp
+
+    def test_an_unused_item_has_zero_use_and_no_last_access(self):
+        a = _message("a", 0)
+        stats = replay([a]).recall_stats[a.id]
+        assert (stats.num_recalled, stats.last_accessed) == (0, None)
+        assert stats.time_added == a.timestamp
+
+    def test_deleted_items_have_no_live_usage_numbers(self):
+        a, b = _message("a", 0), _message("b", 1)
+        used = _context(a, "q", datetime(2026, 6, 10, tzinfo=timezone.utc), 2)
+        deletion = Deletion(targets=(a.id,), reason="r").model_copy(update={"seq": 3})
+        state = replay([a, b, used, deletion])
+        assert set(state.recall_stats) == {b.id}
+        assert replay([a, b, used]).recall_stats[a.id].num_recalled == 1
+
+    def test_up_to_seq_stops_the_fold(self):
+        a = _message("a", 0)
+        used = _context(a, "q", datetime(2026, 6, 10, tzinfo=timezone.utc), 1)
+        deletion = Deletion(targets=(a.id,), reason="r").model_copy(update={"seq": 2})
+        log = [a, used, deletion]
+        assert replay(log, up_to_seq=0).contexts == ()
+        assert replay(log, up_to_seq=1).contexts == (used,)
+        assert replay(log, up_to_seq=1).deleted == {}
+        assert replay(log, up_to_seq=1).last_seq == 1
+        assert replay(log, up_to_seq=2).deleted == {a.id: deletion}
 
     def test_deterministic(self):
         a, b = _message("a", 0), _message("b", 1)

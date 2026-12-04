@@ -32,6 +32,7 @@ One conversational turn.
 |---|---|
 | `speaker` | Required, non-empty |
 | `content` | Required, non-empty |
+| `turn` | Position within its session, counting from 1. The store sets it. Messages without a `session_id` share one count |
 | `retain_until` | Optional. Recalls skip the item from this moment. See [retention and deletion](retention-and-deletion.md) |
 
 ### `Document`
@@ -49,17 +50,48 @@ Data someone brought.
 Documents hold extracted text, not the original file. The digest is the link back to the
 bytes if you keep them elsewhere.
 
-### `Recall`
+### `Context`
 
-A read.
+One AI call: which stored items went into its context, in what order, chosen by which named
+method, and under which token budget.
 
 | Field | Notes |
 |---|---|
 | `query` | Required, non-empty |
-| `recalled` | Tuple of ids that entered the context |
+| `token_budget` | Required whole number above 0. How many tokens the selection could use |
+| `policy` | Required. The name of the selection method, for example `keyword_overlap` |
+| `policy_version` | Required. The version of that method, so a change in it can be seen |
+| `items` | Tuple of entries, in rank order. May be empty |
+
+Each entry of `items`:
+
+| Field | Notes |
+|---|---|
+| `id` | The message or document that went in |
+| `rank` | Position in the context, counting from 1 |
+| `score` | The method's score for it, or `None` if the method has none |
+| `why` | A short reason, for example `matched query terms: pump` |
+| `tokens` | Estimated tokens it used, or `None` if not counted |
+
+These rules are checked when the event is created. Ranks run from 1 to the number of items
+without gaps. An id appears once. If every entry states its `tokens`, they add up to at most
+`token_budget`. A `Context` that breaks one raises `ValidationError`.
 
 This is the event that makes reads auditable rather than invisible. Most memory systems log
-what was written; the question an audit actually asks is what was *used*.
+what was written. The question an audit asks is what was *used*, and why that and not
+something else. A `Context` answers it without calling the model again.
+
+Tokens are an estimate: one token for every four characters, rounded up
+(`estimate_tokens()` in `audit_ready_memory.tokens`). It is not what a model provider bills.
+To count with a real tokenizer, replace that one function.
+
+`Memory.recall()` writes a `Context` with the method `keyword_overlap`, version `1`. The
+score is the number of query words an item contains. It adds items in rank order while they
+fit the budget, and skips one that does not. The assistant writes
+`recent_turns_plus_keyword_overlap`: its recent turns, plus keyword matches. A recent turn
+that matched nothing has no score. Its rank is its position in the prompt: documents first,
+then messages, each in log order. If the items are over the budget, unmatched recent turns go
+first, then the weakest matches.
 
 ### `Deletion`
 
@@ -82,7 +114,7 @@ These are enforced in code and asserted in the test suite:
 3. **`seq` survives reopening.** The store resumes from the highest `seq` in the database.
 4. **Replay is a pure fold.** Same events in, same `MemoryState` out. Out-of-order or
    unsequenced events raise `ValueError` rather than replaying wrong.
-5. **Deletion targets must exist and must be content.** You cannot delete a `Recall`, a
+5. **Deletion targets must exist and must be content.** You cannot delete a `Context`, a
    `Deletion`, or an unknown id.
 6. **Deleted content is unreachable by reads.** It is excluded from `visible_messages`,
    `visible_documents`, and search, so it cannot re-enter a model's context.
@@ -95,38 +127,64 @@ The log is stored as a graph in ArcadeDB.
 
 | Node | One per |
 |---|---|
-| `Message`, `Document`, `Recall`, `Deletion` | event of that kind. All four also match `MemoryEvent` |
+| `Message`, `Document`, `Context`, `Deletion` | event of that kind. All four also match `MemoryEvent` |
+| `Session` | `session_id`, created when a message first names it. Property `id` |
+| `Actor` | speaker, created when first seen. Property `name` |
 
-| Edge | From | To |
-|---|---|---|
-| `NEXT` | a message | the next message with the same `session_id` |
-| `RECALLED` | a `Recall` | each message or document it read |
-| `DELETED` | a `Deletion` | each message or document it targeted |
+| Edge | From | To | Properties |
+|---|---|---|---|
+| `NEXT` | a message | the next message with the same `session_id` | |
+| `INCLUDED` | a `Context` | each message or document it used | `rank`, `score`, `why` |
+| `DELETED` | a `Deletion` | each message or document it targeted | |
+| `IN_SESSION` | a message | its `Session` | |
+| `SPOKEN_BY` | a message | its `Actor` | |
 
-Messages without a `session_id` form one chain of their own. Follow `NEXT` backwards for the
-previous message. Each event and its edges are written in one transaction.
-
-Every node has `id`, `seq`, `kind`, `timestamp`, `session_id`, and `payload` (the whole event
-as JSON). Query the graph with Cypher:
-
-```python
-memory.query(
-    """
-    MATCH (r:Recall)-[:RECALLED]->(m:MemoryEvent {id: $id})
-    RETURN r.seq AS seq, r.timestamp AS at
-    ORDER BY r.seq
-    """,
-    {"id": str(message.id)},
-)
+```mermaid
+flowchart LR
+    c["Context<br/>policy, token_budget"] -- "INCLUDED (rank, score, why)" --> m["Message or Document"]
+    d["Deletion<br/>reason"] -- DELETED --> m
+    m -- NEXT --> n["next Message"]
+    m -- IN_SESSION --> s["Session"]
+    m -- SPOKEN_BY --> a["Actor"]
 ```
+
+Messages without a `session_id` form one chain of their own and have no `Session` node. Follow
+`NEXT` backwards for the previous message. Each event and its edges are written in one
+transaction. A `Session` or `Actor` node is created in the transaction of the first message
+that names it.
+
+Every event node has `id`, `seq`, `kind`, `timestamp`, `session_id`, and `payload` (the whole
+event as JSON). Messages also have `turn`.
+
+Everything in the graph is derived from the log, so it can be rebuilt by replay. A message keeps
+its `session_id` and `speaker` on the event itself, so replay needs no edges.
+
+### Example queries
+
+Every context that used an item, including after the item was deleted. A deletion hides an
+item from reads. It does not remove the context that used it.
+
+```cypher
+MATCH (c:Context)-[i:INCLUDED]->(m:MemoryEvent {id: $id})
+RETURN c.seq AS context, i.rank AS rank, i.score AS score, i.why AS why
+ORDER BY context
+```
+
+Every item a context used, in rank order:
+
+```cypher
+MATCH (c:Context {id: $id})-[i:INCLUDED]->(m:MemoryEvent)
+RETURN i.rank AS rank, m.seq AS item, i.score AS score, i.why AS why
+ORDER BY rank
+```
+
+Run them with `memory.query(cypher, {"id": str(some_id)})`.
 
 `query()` refuses anything that would write. It is an audit view, so it also returns deleted and
 expired content, and its results should not go into a model's context.
 
-Replay does not use the edges. It folds the events in `seq` order, as described below.
-
-Databases written by version 0.0.2 or earlier use a flat layout, and opening one raises
-`ValueError`.
+Databases written by version 0.1.0 or earlier use an older layout, and opening one raises
+`ValueError`. There is no migration: record the content again in a new database.
 
 ## Replaying
 
@@ -137,14 +195,24 @@ Databases written by version 0.0.2 or earlier use a flat layout, and opening one
 | `messages`, `documents` | Everything ever written, in log order |
 | `visible_messages`, `visible_documents` | The same, minus deleted |
 | `deleted` | Map of deleted id to the first `Deletion` that removed it. Deleting it again adds to the log but does not change this |
-| `recall_stats` | Per item: how often it was recalled and when last |
+| `contexts` | Every `Context` in the log, in order, with its policy, budget, and exact items |
+| `recall_stats` | Per live item: `time_added`, `last_accessed`, and `num_recalled` |
 | `last_seq` | The point in the log this state corresponds to |
+
+`state.context_entries(context)` returns the items of a context in rank order. Each entry has
+the stored `item` (id, rank, score, why, tokens) and `deleted_by`, the tombstone that removed
+the item or `None`. An item deleted after the context stays in the list, marked deleted. The
+entry holds the id only, so a deleted item's content is not returned.
 
 Pass `up_to_seq=n` to get the state as it stood after event `n`. That is the mechanism behind
 the demo's replay slider, and behind the answer to "what did this system know last Tuesday?"
 
-`recall_stats` is derived, not stored: it is accumulated from `Recall` events during the
-fold. A memory that was never read has no entry.
+Nothing here calls a model. A context comes from the log as it was written.
+
+The usage numbers are derived, not stored. `time_added` is the timestamp of the item itself.
+`num_recalled` counts the contexts that included it, and `last_accessed` is the timestamp of
+the latest of them (`None` if there is none). A deleted item has no entry in `recall_stats`,
+so it does not count as live. The contexts that used it stay in `contexts`.
 
 ## What determinism does and does not cover
 

@@ -80,7 +80,7 @@ memory.replay().expired(datetime(2026, 12, 1, tzinfo=timezone.utc))
 ```
 
 `search()` takes the same kind of time as `as_of=`; without it, only deletion hides content.
-`record_recall()` records whatever you give it, including an expired item, because the log has to
+`record_context()` records whatever you give it, including an expired item, because the log has to
 say what was actually read. Expiry is a deletion, so it is a tombstone too: the bytes stay in the
 log.
 

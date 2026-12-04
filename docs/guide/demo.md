@@ -29,17 +29,18 @@ turn the assistant on. Either way, the recalled text is then sent to OpenRouter.
 ## What to try
 
 1. Load an example. It contains a message whose keep time has already passed.
-2. On **Why**, pick an item to see which recalls read it, and the graph behind that.
-3. On **Replay and delete**, remove an item with a reason, then move the replay slider back.
-4. On the same tab, record the removal of expired items, and find that deletion on **Audit log**.
+2. On **Audit log**, pick an AI call to see its method, its token budget, and the ranked items it used, each with a score and a reason.
+3. On **Why**, pick an item to see which AI calls used it, and the graph behind that.
+4. On **Replay and delete**, remove an item with a reason, then move the replay slider back. Look at the same AI call again: the removed item is still listed, marked as deleted, without its text.
+5. On the same tab, record the removal of expired items, and find that deletion on **Audit log**.
 
 ## What it looks like
 
 ![The chat view with the neighbourhood example. The pump house code is marked as past its keep time and no longer recalled.](../images/demo/chat.jpg)
 
-![The audit log: a table of eight events with their number, kind, time, and summary. The last one is a recall for "pump" that read four items.](../images/demo/audit-log.jpg)
+![The audit log: a table of eight events with their number, kind, time, and summary. The last one is a context for "pump" that used four items.](../images/demo/audit-log.jpg)
 
-![The Why view for one message: it was read by event 7. A graph shows the recall linked to the four items it read, and the messages linked in order.](../images/demo/why.jpg)
+![The Why view for one message: it was used by event 7. A graph shows the context linked to the four items it used, and the messages linked in order.](../images/demo/why.jpg)
 
 ![The replay view: a slider over the log and the items visible at the chosen point, followed by the keep-time section.](../images/demo/replay.jpg)
 

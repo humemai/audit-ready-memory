@@ -34,11 +34,11 @@ from dotenv import load_dotenv  # noqa: E402
 import hosting  # noqa: E402
 from audit_ready_memory import (  # noqa: E402
     Assistant,
+    Context,
     Deletion,
     Document,
     Memory,
     Message,
-    Recall,
 )
 from audit_ready_memory.assistant import OPENROUTER_BASE_URL  # noqa: E402
 
@@ -101,8 +101,11 @@ def event_summary(event) -> str:
         return f"{event.speaker}: {event.content}"
     if isinstance(event, Document):
         return f"uploaded {event.name} ({len(event.text)} characters)"
-    if isinstance(event, Recall):
-        return f"query {event.query!r} recalled {len(event.recalled)} item(s)"
+    if isinstance(event, Context):
+        return (
+            f"query {event.query!r}: {event.policy} chose {len(event.items)} item(s) "
+            f"(budget {event.token_budget} tokens)"
+        )
     if isinstance(event, Deletion):
         return f"deleted {len(event.targets)} item(s): {event.reason}"
     return event.kind
@@ -135,9 +138,9 @@ def chat_tab(memory: Memory, speaker: str, assistant, take_reply, full: bool):
             if message.id in expired:
                 st.caption("Past its keep time: it is no longer recalled.")
 
-    if "last_recall" in st.session_state:
-        seq, lines = st.session_state["last_recall"]
-        with st.expander(f"What the assistant was shown (Recall #{seq})"):
+    if "last_context" in st.session_state:
+        seq, lines = st.session_state["last_context"]
+        with st.expander(f"What the assistant was shown (Context #{seq})"):
             for line in lines:
                 st.write(f"- {line}")
     if "notice" in st.session_state:
@@ -148,7 +151,7 @@ def chat_tab(memory: Memory, speaker: str, assistant, take_reply, full: bool):
         value=assistant is not None,
         disabled=assistant is None,
         help="Off: only write to the memory. On: the assistant replies, and what it "
-        "was shown is logged as a Recall event.",
+        "was shown is logged as a Context event.",
     )
     until = None if ask else keep_until("message-keep")
     prompt = st.chat_input("Say something", max_chars=2000, disabled=full)
@@ -164,11 +167,12 @@ def chat_tab(memory: Memory, speaker: str, assistant, take_reply, full: bool):
                 "it was about to be shown, are in the log."
             )
         else:
-            st.session_state["last_recall"] = (
-                reply.recall.seq,
+            st.session_state["last_context"] = (
+                reply.context.seq,
                 [
-                    f"`{item.kind}` #{item.seq}: {event_summary(item)[:120]}"
-                    for item in reply.recalled
+                    f"{entry.rank}. `{item.kind}` #{item.seq}: "
+                    f"{event_summary(item)[:120]} ({entry.why})"
+                    for entry, item in zip(reply.context.items, reply.items)
                 ],
             )
     else:
@@ -233,6 +237,53 @@ def documents_tab(
             st.text(doc.text[:2000])
 
 
+def context_rows(memory: Memory, context: Context) -> list[dict]:
+    """The ranked items of one context, as table rows.
+
+    An item deleted since is still listed, with the deletion that removed it, but its
+    content is not shown.
+    """
+    rows = []
+    for entry in memory.replay().context_entries(context):
+        item = memory.get(entry.item.id)
+        if entry.deleted_by is not None:
+            status = f"deleted by #{entry.deleted_by.seq}: {entry.deleted_by.reason}"
+            summary = f"#{item.seq} (content removed)"
+        else:
+            status = "in memory"
+            summary = f"#{item.seq} {event_summary(item)[:100]}"
+        rows.append(
+            {
+                "rank": entry.item.rank,
+                "item": summary,
+                "score": entry.item.score,
+                "why": entry.item.why,
+                "tokens": entry.item.tokens,
+                "status": status,
+            }
+        )
+    return rows
+
+
+def contexts_section(memory: Memory):
+    st.subheader("What each AI call was shown")
+    contexts = memory.replay().contexts
+    if not contexts:
+        st.caption("No AI call has been recorded yet.")
+        return
+    context = st.selectbox("Pick a call", contexts, format_func=event_label)
+    used = sum(item.tokens or 0 for item in context.items)
+    st.write(
+        f"Chosen by `{context.policy}` (version {context.policy_version}). "
+        f"Budget {context.token_budget} tokens, {used} used (estimated). "
+        f"Query: {context.query!r}."
+    )
+    if context.items:
+        st.dataframe(context_rows(memory, context), width="stretch", hide_index=True)
+    else:
+        st.caption("No stored item went into this call.")
+
+
 def audit_tab(memory: Memory):
     events = memory.events()
     if not events:
@@ -255,13 +306,14 @@ def audit_tab(memory: Memory):
         "Append-only: every write, read, and deletion is a row here. "
         "Nothing is edited in place."
     )
+    contexts_section(memory)
 
 
 def graph_source(memory: Memory, selected: int) -> str:
     """The memory graph in Graphviz form. Labels hold only numbers and kinds."""
     events = memory.events()
     edges = []
-    for edge in ("NEXT", "RECALLED", "DELETED"):
+    for edge in ("NEXT", "INCLUDED", "DELETED"):
         rows = memory.query(
             f"MATCH (a:MemoryEvent)-[:{edge}]->(b:MemoryEvent) "
             "RETURN a.seq AS source, b.seq AS target"
@@ -287,9 +339,10 @@ def why_tab(memory: Memory):
         return
     item = st.selectbox("Pick an item", items, format_func=event_label)
     parameters = {"id": str(item.id)}
-    recalls = memory.query(
-        "MATCH (r:Recall)-[:RECALLED]->(m:MemoryEvent {id: $id}) "
-        "RETURN r.seq AS seq, r.timestamp AS at ORDER BY seq",
+    uses = memory.query(
+        "MATCH (c:Context)-[i:INCLUDED]->(m:MemoryEvent {id: $id}) "
+        "RETURN c.seq AS seq, i.rank AS rank, i.score AS score, i.why AS why "
+        "ORDER BY seq",
         parameters,
     )
     removals = memory.query(
@@ -298,12 +351,16 @@ def why_tab(memory: Memory):
         parameters,
     )
     st.markdown("**Read by**")
-    if not recalls:
-        st.caption("No recall has read this item.")
-    for row in recalls:
-        recall = memory.events(after_seq=row["seq"] - 1, up_to_seq=row["seq"])[0]
-        at = recall.timestamp.isoformat(timespec="seconds")
-        st.write(f"- #{row['seq']} at {at}: query {recall.query!r}")
+    if not uses:
+        st.caption("No AI call has used this item.")
+    for row in uses:
+        context = memory.events(after_seq=row["seq"] - 1, up_to_seq=row["seq"])[0]
+        at = context.timestamp.isoformat(timespec="seconds")
+        score = "" if row["score"] is None else f", score {row['score']:g}"
+        st.write(
+            f"- #{row['seq']} at {at}: query {context.query!r}, "
+            f"{context.policy}, rank {row['rank']}{score}: {row['why']}"
+        )
     st.markdown("**Removed by**")
     if not removals:
         st.caption("This item has not been deleted.")
@@ -315,8 +372,9 @@ def why_tab(memory: Memory):
     st.graphviz_chart(graph_source(memory, item.seq))
     with st.expander("The query behind “Read by”"):
         st.code(
-            "MATCH (r:Recall)-[:RECALLED]->(m:MemoryEvent {id: $id})\n"
-            "RETURN r.seq AS seq, r.timestamp AS at ORDER BY seq",
+            "MATCH (c:Context)-[i:INCLUDED]->(m:MemoryEvent {id: $id})\n"
+            "RETURN c.seq AS seq, i.rank AS rank, i.score AS score, i.why AS why "
+            "ORDER BY seq",
             language="cypher",
         )
 

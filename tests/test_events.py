@@ -7,10 +7,11 @@ import pytest
 from pydantic import ValidationError
 
 from audit_ready_memory import (
+    Context,
+    ContextItem,
     Deletion,
     Document,
     Message,
-    Recall,
     event_from_dict,
     event_to_dict,
 )
@@ -95,20 +96,88 @@ class TestDocument:
         assert event.actor == "anna"
 
 
-class TestRecall:
-    def test_records_recalled_ids(self):
-        ids = (uuid4(), uuid4())
-        event = Recall(query="what did the user say?", recalled=ids)
-        assert event.kind == "recall"
-        assert event.recalled == ids
+def _item(rank, tokens=None, **extra):
+    return ContextItem(id=uuid4(), rank=rank, why="matched query terms", tokens=tokens, **extra)
 
-    def test_empty_recall_allowed(self):
-        event = Recall(query="anything about cats?")
-        assert event.recalled == ()
+
+def _context(items=(), **extra):
+    fields = {
+        "query": "what did the user say?",
+        "token_budget": 100,
+        "policy": "keyword_overlap",
+        "policy_version": "1",
+        "items": items,
+    }
+    return Context(**{**fields, **extra})
+
+
+class TestContext:
+    def test_records_items_with_rank_score_and_reason(self):
+        items = (_item(1, tokens=10, score=2.0), _item(2, tokens=5))
+        event = _context(items)
+        assert event.kind == "context"
+        assert event.items == items
+        assert event.items[0].score == 2.0
+        assert event.items[1].score is None
+        assert (event.policy, event.policy_version, event.token_budget) == (
+            "keyword_overlap",
+            "1",
+            100,
+        )
+
+    def test_empty_context_allowed(self):
+        assert _context().items == ()
 
     def test_empty_query_rejected(self):
         with pytest.raises(ValidationError):
-            Recall(query="")
+            _context(query="")
+
+    @pytest.mark.parametrize("budget", [0, -1])
+    def test_budget_must_be_positive(self, budget):
+        with pytest.raises(ValidationError):
+            _context(token_budget=budget)
+
+    def test_budget_is_required(self):
+        with pytest.raises(ValidationError):
+            Context(query="q", policy="p", policy_version="1")
+
+    @pytest.mark.parametrize("field", ["policy", "policy_version"])
+    def test_policy_and_version_are_required_and_not_empty(self, field):
+        with pytest.raises(ValidationError):
+            _context(**{field: ""})
+
+    @pytest.mark.parametrize("ranks", [[2], [1, 3], [2, 1], [1, 1]])
+    def test_ranks_must_run_from_one_without_gaps(self, ranks):
+        with pytest.raises(ValidationError, match="ranks"):
+            _context(tuple(_item(rank) for rank in ranks))
+
+    def test_rank_zero_rejected(self):
+        with pytest.raises(ValidationError):
+            _item(0)
+
+    def test_an_id_may_appear_only_once(self):
+        first = _item(1)
+        again = ContextItem(id=first.id, rank=2, why="again")
+        with pytest.raises(ValidationError, match="only once"):
+            _context((first, again))
+
+    def test_tokens_may_not_exceed_the_budget(self):
+        with pytest.raises(ValidationError, match="budget"):
+            _context((_item(1, tokens=60), _item(2, tokens=41)))
+
+    def test_tokens_at_the_budget_pass(self):
+        assert _context((_item(1, tokens=60), _item(2, tokens=40)))
+
+    def test_budget_is_not_checked_when_a_count_is_missing(self):
+        assert _context((_item(1, tokens=500), _item(2)))
+
+    def test_item_needs_a_reason(self):
+        with pytest.raises(ValidationError):
+            ContextItem(id=uuid4(), rank=1, why="")
+
+    def test_immutable(self):
+        with pytest.raises(ValidationError):
+            _context().policy = "other"
 
 
 class TestDeletion:
@@ -143,7 +212,7 @@ class TestSerialization:
                 actor="agent-1",
             ),
             Document(name="report.txt", text="Budget summary", actor="anna"),
-            Recall(query="greeting", recalled=(uuid4(),)),
+            _context((_item(1, tokens=3, score=1.5),)),
             Deletion(targets=(uuid4(),), reason="gdpr request"),
         ],
     )
