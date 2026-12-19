@@ -26,6 +26,8 @@ concurrency:
 
 jobs:
   deploy:
+    # docs.humem.ai has released versions only: a dev version is never published, from a tag or by hand
+    if: ${{ !contains(inputs.version || github.ref_name, 'dev') }}
     runs-on: ubuntu-latest
     env:
       DOCS_REPO: humemai/humemai-docs
