@@ -20,6 +20,8 @@ setuptools-scm derives from the last tag.
 ## Release steps
 
 1. Add a section for the version to `CHANGELOG.md`, headed `## <version>, <date>`, and merge it.
+   For a stable release, update the [installation guide](../getting-started/installation.md)
+   and its example check in `tests/test_examples.py` to match the release and its database layout.
    The release notes are taken from that section, and the release fails if it is missing.
 2. Tag the merge commit on `main` with the bare version and push the tag:
 

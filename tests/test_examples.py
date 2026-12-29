@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from audit_ready_memory import Memory
+
 ROOT = Path(__file__).parent.parent
 
 
@@ -53,3 +55,42 @@ def test_export_holds_no_content():
 
 def test_verify_script_parses():
     subprocess.run(["bash", "-n", str(ROOT / "scripts" / "verify.sh")], check=True)
+
+
+def test_install_commands_match_the_examples():
+    # Update the release example and its expected event when preparing a new release.
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    latest = next(
+        line
+        for line in changelog.splitlines()
+        if line.startswith("## ") and line[3:4].isdigit() and ".dev" not in line
+    )
+    release = latest[3:].split(",", 1)[0]
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    guide = (ROOT / "docs/getting-started/installation.md").read_text(encoding="utf-8")
+    install = "uv add git+https://github.com/humemai/audit-ready-memory"
+    for page, source, kind in [
+        (readme, "--branch main", "context"),
+        (guide, f"--tag {release}", "recall"),
+    ]:
+        command = next(line for line in page.splitlines() if line.startswith("uv add "))
+        assert command == f"{install} {source}"
+        example = _first_python_block(page)
+        assert 'memory.recall("pump")' in example
+        assert f"# {kind}" in example
+
+
+def _first_python_block(page):
+    return page.split("```python\n", 1)[1].split("```", 1)[0]
+
+
+def test_readme_records_context_on_disk(tmp_path):
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    subprocess.run(
+        [sys.executable, "-c", _first_python_block(readme)],
+        cwd=tmp_path,
+        check=True,
+    )
+    with Memory(tmp_path / "memory-db-main") as memory:
+        assert [event.kind for event in memory.events()] == ["message", "document", "context"]

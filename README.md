@@ -13,15 +13,21 @@ Funded by [SIDN Fund](https://www.sidnfonds.nl/).
 
 ## Quickstart
 
+This README follows `main`, where `memory.recall("pump")` records a `Context` event.
+For the released `Recall` format, follow the [0.1.0 installation example](docs/getting-started/installation.md#in-your-own-code).
+
+**Use a new database directory and Docker volume for `main`.** Opening a database written
+by 0.1.0 or earlier raises `ValueError`. Keep using its original version to read it.
+
 Run the demo app with Docker:
 
 ```bash
-docker run -p 127.0.0.1:8501:8501 -e ARM_DEMO_LOCAL=1 -v arm-data:/data ghcr.io/humemai/audit-ready-memory
+docker run --pull always -p 127.0.0.1:8501:8501 -e ARM_DEMO_LOCAL=1 -v arm-data-main:/data ghcr.io/humemai/audit-ready-memory:main
 ```
 
 Then open <http://localhost:8501>. `ARM_DEMO_LOCAL=1` runs it for one person without sign-in,
 so the port is bound to `127.0.0.1`: only your own machine can reach it. The memory is kept in
-the `arm-data` volume. Add `-e OPENROUTER_API_KEY` to pass your OpenRouter key from your shell
+the `arm-data-main` volume. Add `-e OPENROUTER_API_KEY` to pass your OpenRouter key from your shell
 and turn the AI assistant on.
 
 ## Use it in your own code
@@ -30,10 +36,8 @@ The library is no longer published to PyPI. The project there is archived and ho
 0.0.2, which uses an older database format. Add it from this repository instead:
 
 ```bash
-uv add git+https://github.com/humemai/audit-ready-memory
+uv add git+https://github.com/humemai/audit-ready-memory --branch main
 ```
-
-Add `--tag` and a version, such as `--tag 0.1.0`, to pin a release.
 
 Python 3.11 or newer. The database is embedded, so there is no server to run.
 
@@ -42,7 +46,7 @@ Python 3.11 or newer. The database is embedded, so there is no server to run.
 ```python
 from audit_ready_memory import Memory, Message, Document
 
-with Memory("./memory-db") as memory:
+with Memory("./memory-db-main") as memory:
     memory.add_message(Message(speaker="anna", content="the water pump failed on tuesday"))
     memory.add_document(Document(name="repairs.txt", text="pump replaced on wednesday"))
 
@@ -53,6 +57,7 @@ with Memory("./memory-db") as memory:
 
     # The read is now in the log too.
     print(len(memory), "events")
+    print(memory.events()[-1].kind)  # context
 ```
 
 Every event carries an `id`, a UTC `timestamp`, and a `seq` assigned by the store. `seq`

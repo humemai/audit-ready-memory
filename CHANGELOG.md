@@ -38,6 +38,11 @@ All notable changes to this project. Versions are the tags of this repository.
 - The demo's audit log shows, for each AI call, the method, the budget, and the ranked items with score
   and reason. An item deleted since stays listed, marked as deleted, without its text.
 
+### Documentation
+
+- The README uses `main` and shows a `Context` event. The 0.1.0 installation example pins the
+  release and shows a `Recall` event. Each uses a separate database directory and demo volume.
+
 ## 0.1.0, 4 December 2026
 
 ### Breaking
